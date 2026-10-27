@@ -51,7 +51,7 @@ document.querySelectorAll(".typing").forEach(el=>{
 });
 
 // Mouse lab, session 2. Each experiment shows what one mouse action does.
-const say=(el,t,ok)=>{const m=el.querySelector(".msg-line");m.textContent=t;m.className="msg-line"+(ok?" good":"")};
+const say=(el,t,ok)=>{const m=el.querySelector(":scope > .msg-line")||el.querySelector(".msg-line");m.textContent=t;m.className="msg-line"+(ok==="bad"?" bad":ok?" good":"")};
 
 // 1. Click: each box turns green
 document.querySelectorAll(".lab-click").forEach(el=>{
@@ -112,4 +112,280 @@ document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>{
     const r=document.createRange();r.selectNodeContents(src);const s=getSelection();s.removeAllRanges();s.addRange(r);
     note.textContent="انتخاب شد. Ctrl+C یا Cmd+C را بزنید.";
   });
+});
+
+// ================= Session labs =================
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// Checklist of small missions; returns tick(id)
+const checklist=(el,ul,tasks,doneMsg)=>{
+  ul.innerHTML=tasks.map(t=>'<li data-t="'+t[0]+'">⬜ '+t[1]+'</li>').join("");
+  return t=>{const li=ul.querySelector('[data-t="'+t+'"]');if(!li||li.classList.contains("ok"))return;
+    li.classList.add("ok");li.textContent="✅"+li.textContent.slice(1);
+    if(ul.querySelectorAll(".ok").length===tasks.length)say(el,doneMsg,1)};
+};
+
+// S1: click each part of the computer drawing
+document.querySelectorAll(".lab-parts").forEach(el=>{
+  const parts=[...el.querySelectorAll("[data-name]")],found=new Set();
+  parts.forEach(p=>{
+    const go=()=>{p.classList.add("hit");found.add(p);
+      const all=found.size===parts.length;
+      say(el,(all?"🎉 همه را پیدا کردی! ":"")+p.dataset.name+": "+p.dataset.role+" ("+fa(found.size)+" از "+fa(parts.length)+")",all)};
+    p.onclick=go;p.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}};
+  });
+});
+
+// S1: input -> processor -> memory -> output, step by step
+document.querySelectorAll(".lab-ipo").forEach(el=>{
+  const st=[["⌨️","ورودی"],["🧠","پردازنده"],["💾","حافظه"],["🖥️","خروجی"]];
+  el.innerHTML='<div class="row"><input id="ipoIn" placeholder="اسمت را بنویس" aria-label="ورودی"><button>بفرست به کامپیوتر</button></div><div class="flow">'
+    +st.map(s=>'<div class="step"><span class="emo">'+s[0]+'</span><b>'+s[1]+'</b><small></small></div>').join('<span class="arrow"><span class="ar">←</span></span>')
+    +'</div><p class="msg-line" aria-live="polite">اسمت را بنویس و ببین داخل کامپیوتر چه اتفاقی می‌افتد.</p>';
+  const inp=el.querySelector("input"),btn=el.querySelector("button"),steps=[...el.querySelectorAll(".step")],mem=[];
+  btn.onclick=async()=>{
+    const name=inp.value.trim();if(!name){say(el,"اول یک چیزی تایپ کن!","bad");return}
+    btn.disabled=true;steps.forEach(s=>{s.classList.remove("on");s.querySelector("small").textContent=""});
+    mem.push(name);
+    const out=["«"+name+"» وارد شد","حرف‌ها را شمرد: "+fa([...name].length),"یادش ماند: "+mem.slice(-3).join("، "),"سلام "+name+"! 👋"];
+    say(el,"کامپیوتر دارد کار می‌کند...");
+    for(let i=0;i<4;i++){steps[i].classList.add("on");steps[i].querySelector("small").textContent=out[i];await sleep(800)}
+    say(el,"🎉 می‌گیره، فکر می‌کنه، یادش می‌مونه، جواب میده! یک اسم دیگر امتحان کن.",1);btn.disabled=false;
+  };
+  inp.onkeydown=e=>{if(e.key==="Enter")btn.click()};
+});
+
+// S3: drag files into the right folder, double-click a folder to open it
+document.querySelectorAll(".lab-files").forEach(el=>{
+  const folders=[["نقاشی‌ها","png"],["آهنگ‌ها","mp3"],["قصه‌ها","txt"]];
+  const files=[["🖼️","گربه.png"],["🎵","تولد.mp3"],["📝","ربات.txt"],["🖼️","خورشید.png"],["🎵","باران.mp3"],["📝","دایناسور.txt"]];
+  el.innerHTML='<div class="desk"><div class="row">'+files.map(f=>'<span class="file" draggable="true" data-n="'+f[1]+'" data-ext="'+f[1].split(".")[1]+'"><span class="emo">'+f[0]+'</span>'+f[1]+'</span>').join("")
+    +'</div><div class="row">'+folders.map(f=>'<div class="folder" tabindex="0" data-ext="'+f[1]+'"><span class="emo">📁</span><b>'+f[0]+'</b><small>خالی</small></div>').join("")
+    +'</div></div><p class="msg-line" aria-live="polite">هر فایل را بکش و در پوشه‌ی درست رها کن. راهنما: به پسوند آخر اسم فایل نگاه کن.</p>';
+  let dragged=null,done=0;
+  el.querySelectorAll(".file").forEach(f=>f.ondragstart=e=>{dragged=f;e.dataTransfer.setData("text/plain",f.dataset.n)});
+  el.querySelectorAll(".folder").forEach(d=>{
+    const items=[],small=d.querySelector("small"),emo=d.querySelector(".emo");
+    d.ondragover=e=>{e.preventDefault();d.classList.add("over")};
+    d.ondragleave=()=>d.classList.remove("over");
+    d.ondrop=e=>{e.preventDefault();d.classList.remove("over");if(!dragged)return;
+      const f=dragged;dragged=null;
+      if(f.dataset.ext!==d.dataset.ext){say(el,"🤔 «"+f.dataset.n+"» مال این پوشه نیست. پسوندش ‎."+f.dataset.ext+" است.","bad");return}
+      items.push(f.dataset.n);f.remove();small.textContent=fa(items.length)+" فایل";
+      ++done===files.length?say(el,"🎉 همه مرتب شد! حالا روی یک پوشه دابل‌کلیک کن تا باز شود.",1):say(el,"✅ درست! "+fa(done)+" از "+fa(files.length));
+    };
+    const open=()=>{const o=d.classList.toggle("open");emo.textContent=o?"📂":"📁";
+      if(o)say(el,"📂 پوشه‌ی «"+d.querySelector("b").textContent+"» باز شد: "+(items.join("، ")||"خالی است"),1)};
+    d.ondblclick=open;d.onkeydown=e=>{if(e.key==="Enter")open()};
+  });
+});
+
+// S4: mini word processor with missions
+document.querySelectorAll(".lab-editor").forEach(el=>{
+  el.innerHTML='<div class="toolbar"><button data-cmd="bold"><b>B</b> پررنگ</button><button data-cmd="color">🎨 رنگ</button><button data-cmd="big">A+ بزرگ</button></div>'
+    +'<div class="editor" id="ed" contenteditable="true" spellcheck="false">گربه‌ی من اسمش پیشی است. او شیر دوست دارد و روی مبل می‌خوابد.</div><ul class="checks"></ul><p class="msg-line" aria-live="polite">اول یک کلمه را با ماوس انتخاب کن (دکمه را نگه دار و بکش)، بعد یک دکمه را بزن.</p>';
+  const ed=el.querySelector(".editor"),colors=["#e5484d","#2563c9","#1f9d55","#8e4ec6","#f76b15"];let ci=0;
+  const tick=checklist(el,el.querySelector(".checks"),[["bold","یک کلمه را پررنگ کن"],["color","یک کلمه را رنگی کن"],["big","یک کلمه را بزرگ کن"],["copy","یک کلمه را کپی کن (Ctrl+C)"],["paste","جای دیگری پیست کن (Ctrl+V)"],["undo","یک کار را برگردان (Ctrl+Z)"]],"🎉 همه‌ی ماموریت‌ها انجام شد! تو یک نویسنده‌ی کامپیوتری هستی.");
+  const hasSel=()=>{const s=getSelection();return s.rangeCount&&!s.isCollapsed&&ed.contains(s.anchorNode)};
+  el.querySelectorAll("[data-cmd]").forEach(b=>{
+    b.onmousedown=e=>e.preventDefault(); // keep the text selection
+    b.onclick=()=>{
+      if(!hasSel()){say(el,"اول یک کلمه را انتخاب کن: دکمه‌ی ماوس را نگه دار و روی کلمه بکش.","bad");return}
+      const c=b.dataset.cmd;
+      if(c==="bold")document.execCommand("bold");
+      if(c==="color")document.execCommand("foreColor",false,colors[ci++%colors.length]);
+      if(c==="big")document.execCommand("fontSize",false,"6");
+      tick(c);say(el,"آفرین! ✨",1);
+    };
+  });
+  ed.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.code==="KeyB")setTimeout(()=>tick("bold"))});
+  ed.addEventListener("copy",()=>tick("copy"));
+  ed.addEventListener("paste",()=>tick("paste"));
+  ed.addEventListener("beforeinput",e=>{if(e.inputType==="historyUndo")tick("undo")});
+});
+
+// S5: pretend browser with tabs, address bar, back button and search
+document.querySelectorAll(".lab-browser").forEach(el=>{
+  const SITES={
+    "":{t:"تب جدید",b:'<p>یک آدرس در نوار آدرس بنویس و «برو» را بزن:</p><p class="en">zoo.kids · space.kids · search.kids</p>'},
+    "zoo.kids":{t:"باغ‌وحش 🦁",b:'<p>به باغ‌وحش خوش آمدی! کدام حیوان را می‌خواهی ببینی؟</p><p><a data-go="zoo.kids/penguin">🐧 پنگوئن</a> · <a data-go="zoo.kids/lion">🦁 شیر</a></p>'},
+    "zoo.kids/penguin":{t:"پنگوئن 🐧",b:"<p>پنگوئن‌ها پرنده‌اند ولی پرواز نمی‌کنند. در آب خیلی سریع شنا می‌کنند!</p>"},
+    "zoo.kids/lion":{t:"شیر 🦁",b:"<p>شیرها روزی تا ۲۰ ساعت می‌خوابند! 😴</p>"},
+    "space.kids":{t:"فضا 🚀",b:'<p>زمین هر سال یک بار دور خورشید می‌چرخد. <a data-go="space.kids/moon">🌙 درباره‌ی ماه</a></p>'},
+    "space.kids/moon":{t:"ماه 🌙",b:"<p>رد پای فضانوردها هنوز روی ماه هست، چون آنجا باد نمی‌آید.</p>"},
+    "search.kids":{t:"جستجو 🔍",b:'<p class="row" style="justify-content:flex-start"><input class="q" id="q" placeholder="سؤالت را بنویس" aria-label="جستجو"><button class="qgo">جستجو</button></p><div class="res"></div>'}
+  };
+  el.innerHTML='<div class="browser"><div class="tabs"></div><div class="bar"><button class="back" title="برگشت" aria-label="برگشت">→</button><button class="reload" title="رفرش" aria-label="رفرش">⟳</button><input class="addr" id="addr" aria-label="نوار آدرس" spellcheck="false"><button class="go">برو</button></div><div class="page"></div></div><ul class="checks"></ul><p class="msg-line" aria-live="polite"></p>';
+  const tick=checklist(el,el.querySelector(".checks"),[["type","یک آدرس تایپ کن و برو"],["link","روی یک لینک کلیک کن"],["back","دکمه‌ی برگشت → را بزن"],["tab","یک تب جدید باز کن (+)"],["search","در search.kids یک سؤال دقیق (حداقل ۳ کلمه) بپرس"]],"🎉 تو حالا مرورگر را بلدی!");
+  const tabs=[{h:[""],i:0}];let cur=0;
+  const page=el.querySelector(".page"),addr=el.querySelector(".addr");
+  const norm=u=>u.trim().toLowerCase().replace(/^https?:\/\//,"").replace(/^www\./,"").replace(/\/$/,"");
+  const render=()=>{
+    const T=tabs[cur],url=T.h[T.i],S=SITES[url];
+    el.querySelector(".tabs").innerHTML=tabs.map((t,i)=>{const u=t.h[t.i];return '<button data-tab="'+i+'"'+(i===cur?' class="cur"':'')+'>'+(SITES[u]?SITES[u].t:"پیدا نشد")+'</button>'}).join("")+'<button data-tab="new" aria-label="تب جدید">+</button>';
+    addr.value=url;
+    page.innerHTML=S?S.b:'<p>😕 سایت «<span class="en">'+url+'</span>» پیدا نشد. آدرس را درست تایپ کردی؟</p><p class="en">zoo.kids · space.kids · search.kids</p>';
+    page.querySelectorAll("[data-go]").forEach(a=>a.onclick=()=>{go(a.dataset.go);tick("link")});
+    const q=page.querySelector(".q");
+    if(q){const run=()=>{const words=q.value.trim().split(/\s+/).filter(Boolean),res=page.querySelector(".res");
+      if(words.length<3){res.innerHTML="<p>😵 ۱٬۲۰۰٬۰۰۰ نتیجه پیدا شد! خیلی زیاد است. دقیق‌تر بپرس (حداقل ۳ کلمه).</p>";return}
+      const hit=[["پنگوئن","zoo.kids/penguin"],["شیر","zoo.kids/lion"],["ماه","space.kids/moon"]].find(h=>q.value.includes(h[0]));
+      res.innerHTML="<p>🎯 فقط ۳ نتیجه‌ی دقیق پیدا شد!</p>"+(hit?'<p><a data-go="'+hit[1]+'">'+SITES[hit[1]].t+'</a></p>':"<p>کلمه‌های دقیق = جواب‌های بهتر.</p>");
+      res.querySelectorAll("[data-go]").forEach(a=>a.onclick=()=>{go(a.dataset.go);tick("link")});tick("search")};
+      el.querySelector(".qgo").onclick=run;q.onkeydown=e=>{if(e.key==="Enter")run()}}
+    el.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{if(b.dataset.tab==="new"){tabs.push({h:[""],i:0});cur=tabs.length-1;tick("tab")}else cur=+b.dataset.tab;render()});
+  };
+  const go=u=>{const T=tabs[cur];T.h=T.h.slice(0,T.i+1);T.h.push(norm(u));T.i++;render()};
+  const typed=()=>{if(!addr.value.trim())return;go(addr.value);tick("type");say(el,"")};
+  el.querySelector(".go").onclick=typed;addr.onkeydown=e=>{if(e.key==="Enter")typed()};
+  el.querySelector(".back").onclick=()=>{const T=tabs[cur];if(T.i>0){T.i--;render();tick("back")}else say(el,"صفحه‌ی قبلی وجود ندارد.","bad")};
+  el.querySelector(".reload").onclick=()=>{page.style.opacity=.2;setTimeout(()=>{page.style.opacity=1},300)};
+  render();
+});
+
+// S6: the "you won!" pop-up trap
+document.querySelectorAll(".lab-popup").forEach(el=>{
+  el.innerHTML='<div class="screen"><div class="game"><span class="emo">🏎️</span><b>بازی ماشین‌سواری</b><button class="start">شروع بازی</button></div><div class="pop" hidden><button class="x" aria-label="بستن">✕</button><div class="big">🎉 تبریک!</div><p>تو برنده‌ی یک گوشی جدید شدی!<br>فقط ۱۰ ثانیه وقت داری!</p><button class="win">همین الان کلیک کن و جایزه را بگیر!</button></div></div><p class="msg-line" aria-live="polite">بازی را شروع کن...</p>';
+  const pop=el.querySelector(".pop"),start=el.querySelector(".start");
+  start.onclick=async()=>{start.hidden=true;say(el,"🏎️ در حال بازی...");await sleep(1500);pop.hidden=false;say(el,"یک پنجره باز شد! چه کار می‌کنی؟")};
+  el.querySelector(".win").onclick=()=>{pop.hidden=true;start.hidden=false;say(el,"⛔ این یک تله بود! این پنجره‌ها دروغ می‌گویند تا اطلاعاتت را بدزدند. دوباره امتحان کن.","bad")};
+  el.querySelector(".x").onclick=()=>{pop.hidden=true;start.hidden=false;say(el,"🎉 آفرین! پنجره را با ✕ بستی. حالا به بابا یا مامان بگو چه دیدی.",1)};
+});
+
+// S6: practice-password strength meter
+document.querySelectorAll(".lab-pass").forEach(el=>{
+  const rules=[[p=>[...p].length>=10,"حداقل ۱۰ حرف"],[p=>/[0-9۰-۹]/.test(p),"یک عدد"],[p=>/[^\p{L}\p{N}]/u.test(p),"یک علامت یا فاصله (مثل ! یا ?)"],[p=>/\S+\s+\S+/.test(p),"دو کلمه یا بیشتر"],[p=>p.length>0&&!/(1234|0000|radin|رادین|password)/i.test(p),"اسم خودت یا ۱۲۳۴ نباشد"]];
+  el.innerHTML='<p class="muted">⚠️ رمز واقعی‌ات را اینجا ننویس! فقط یک رمز تمرینی بساز، مثل «گربه‌ام ۳ تا پا داره!»</p><div class="row"><input id="pw" autocomplete="off" placeholder="یک رمز تمرینی" aria-label="رمز تمرینی"></div><div class="meter"><span></span></div><ul class="checks"></ul><p class="msg-line" aria-live="polite"></p>';
+  const inp=el.querySelector("input"),bar=el.querySelector(".meter span"),ul=el.querySelector(".checks");
+  const upd=()=>{const p=inp.value,ok=rules.map(r=>r[0](p)),n=ok.filter(Boolean).length;
+    ul.innerHTML=rules.map((r,i)=>'<li'+(ok[i]?' class="ok"':'')+'>'+(ok[i]?"✅ ":"⬜ ")+r[1]+'</li>').join("");
+    bar.style.width=n*20+"%";bar.style.background=n<=2?"var(--bad)":n<5?"var(--sun)":"var(--good)";
+    if(!p)say(el,"");else n<=2?say(el,"ضعیف 😟 یک دزد زود حدسش می‌زند.","bad"):n<5?say(el,"متوسط 🙂 کمی قوی‌ترش کن."):say(el,"🎉 قوی مثل قلعه! 🏰",1)};
+  inp.oninput=upd;upd();
+});
+
+// S7: program the robot with arrows
+document.querySelectorAll(".lab-robot").forEach(el=>{
+  const LV=[{s:[0,4],g:[4,4],w:[]},{s:[0,4],g:[4,0],w:[[2,4],[2,3],[2,2]]},{s:[0,0],g:[4,4],w:[[1,0],[1,1],[1,2],[3,4],[3,3],[3,2]]}];
+  const D={"↑":[0,-1],"↓":[0,1],"←":[-1,0],"→":[1,0]};
+  el.innerHTML='<p class="lvl"></p><div class="grid5"></div><div class="prog"></div><div class="pad5"><span></span><button data-d="↑">↑</button><span></span><button data-d="←">←</button><button data-d="↓">↓</button><button data-d="→">→</button></div>'
+    +'<div class="row"><button class="run">▶ اجرا</button><button class="undo">⌫ حذف آخری</button><button class="clear">🗑️ از اول</button><button class="next" hidden>مرحله‌ی بعد</button></div><p class="msg-line" aria-live="polite">با دکمه‌های جهت برنامه بنویس، بعد ▶ اجرا را بزن.</p>';
+  const grid=el.querySelector(".grid5"),prog=el.querySelector(".prog"),next=el.querySelector(".next");let lv=0,cmds=[],busy=false;
+  const cell=(x,y)=>grid.children[y*5+x];
+  const isWall=(x,y)=>LV[lv].w.some(w=>w[0]===x&&w[1]===y);
+  const draw=()=>{const L=LV[lv];grid.innerHTML="";
+    for(let y=0;y<5;y++)for(let x=0;x<5;x++){const d=document.createElement("div");if(isWall(x,y)){d.className="wall";d.textContent="🧱"}if(x===L.g[0]&&y===L.g[1])d.textContent="⭐";grid.append(d)}
+    cell(...L.s).textContent="🤖";el.querySelector(".lvl").textContent="مرحله‌ی "+fa(lv+1)+" از "+fa(LV.length)+": ربات 🤖 را به ستاره ⭐ برسان."};
+  const show=(now=-1)=>{prog.innerHTML=cmds.map((c,i)=>'<span'+(i===now?' class="now"':'')+'>'+c+'</span>').join("")||'<small class="muted">برنامه خالی است</small>'};
+  el.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{if(!busy&&cmds.length<20){cmds.push(b.dataset.d);show()}});
+  el.querySelector(".undo").onclick=()=>{if(!busy){cmds.pop();show()}};
+  el.querySelector(".clear").onclick=()=>{if(!busy){cmds=[];show();draw()}};
+  next.onclick=()=>{lv=(lv+1)%LV.length;cmds=[];show();draw();next.hidden=true;say(el,"مرحله‌ی جدید! 💪")};
+  el.querySelector(".run").onclick=async()=>{
+    if(busy||!cmds.length)return;busy=true;draw();const L=LV[lv];let [x,y]=L.s;
+    for(let i=0;i<cmds.length;i++){
+      show(i);await sleep(450);
+      const [dx,dy]=D[cmds[i]],nx=x+dx,ny=y+dy,inside=nx>=0&&ny>=0&&nx<5&&ny<5;
+      if(!inside||isWall(nx,ny)){if(inside)cell(nx,ny).classList.add("crash");
+        say(el,"🐞 باگ! در دستور شماره‌ی "+fa(i+1)+" ربات "+(inside?"به دیوار":"به لبه")+" خورد. برنامه را درست کن و دوباره اجرا کن.","bad");busy=false;return}
+      cell(x,y).textContent=x===L.g[0]&&y===L.g[1]?"⭐":"";x=nx;y=ny;cell(x,y).textContent="🤖";
+    }
+    show();busy=false;
+    if(x===L.g[0]&&y===L.g[1]){say(el,"🎉 رسیدی! الگوریتم تو "+fa(cmds.length)+" دستور داشت."+(lv===LV.length-1?" همه‌ی مرحله‌ها تمام شد! 🏆":""),1);next.hidden=false}
+    else say(el,"ربات به ستاره نرسید. شاید چند دستور کم داری؟","bad");
+  };
+  draw();show();
+});
+
+// S8: Scratch-like blocks and stage
+document.querySelectorAll(".lab-scratch").forEach(el=>{
+  const B={flag:["ev","🏁 وقتی پرچم سبز کلیک شد"],move:["mo","➡️ ۵۰ قدم برو"],turn:["mo","↩️ برگرد"],jump:["mo","⬆️ بپر"],say:["lo","💬 بگو «سلام!»"],forever:["ct","🔁 همیشه تکرار کن"]};
+  el.innerHTML='<div class="scr2"><div><p class="label">بلوک‌ها (کلیک کن تا اضافه شود)</p><div class="palette">'+Object.entries(B).map(([k,v])=>'<button class="blk '+v[0]+'" data-b="'+k+'">'+v[1]+'</button>').join("")
+    +'</div></div><div><p class="label">برنامه‌ی تو (روی بلوک کلیک کن تا حذف شود)</p><div class="script"></div></div></div>'
+    +'<div class="stage"><span class="bubble" hidden>سلام!</span><span class="cat">🐈</span></div><div class="row"><button class="go">🏁 پرچم سبز</button><button class="stop">⏹ توقف</button></div><p class="msg-line" aria-live="polite">برنامه بساز و پرچم سبز را بزن.</p>';
+  let prog=[],run=0,x=10,dir=1;
+  const scr=el.querySelector(".script"),cat=el.querySelector(".cat"),bub=el.querySelector(".bubble"),stage=el.querySelector(".stage");
+  const show=()=>{scr.innerHTML=prog.map((k,i)=>'<button class="blk '+B[k][0]+'" data-i="'+i+'">'+B[k][1]+'</button>').join("")||'<small class="muted">هنوز بلوکی نیست</small>';
+    scr.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{prog.splice(+b.dataset.i,1);show()})};
+  const place=()=>{cat.style.left=x+"px";cat.style.transform="scaleX("+(-dir)+")";bub.style.left=Math.max(0,x-10)+"px"};
+  const exec=async(k,id)=>{if(id!==run)return;
+    if(k==="move"){const max=stage.clientWidth-60;x+=50*dir;if(x>max||x<0){x=Math.max(0,Math.min(max,x));dir=-dir}place()}
+    if(k==="turn"){dir=-dir;place()}
+    if(k==="jump"){cat.style.bottom="70px";await sleep(250);cat.style.bottom="10px"}
+    if(k==="say"){bub.hidden=false;await sleep(700);bub.hidden=true}
+    await sleep(380)};
+  el.querySelectorAll(".palette .blk").forEach(b=>b.onclick=()=>{if(prog.length<12){prog.push(b.dataset.b);show()}});
+  el.querySelector(".stop").onclick=()=>{run++;say(el,"⏹ متوقف شد.")};
+  el.querySelector(".go").onclick=async()=>{
+    const id=++run;
+    if(prog[0]!=="flag"){say(el,"😴 گربه کاری نکرد! برنامه باید با «🏁 وقتی پرچم سبز کلیک شد» شروع شود. به این می‌گویند رویداد.","bad");return}
+    const f=prog.indexOf("forever"),once=prog.slice(1,f<0?undefined:f),loop=f<0?[]:prog.slice(f+1);
+    say(el,"▶ در حال اجرا...");
+    for(const k of once)await exec(k,id);
+    if(f>=0&&!loop.length){say(el,"🔁 داخل «همیشه تکرار کن» خالی است. بلوک‌هایی که باید تکرار شوند را بعد از آن بگذار.","bad");return}
+    for(let n=0;n<15&&loop.length;n++)for(const k of loop){if(id!==run)return;await exec(k,id)}
+    if(id===run)say(el,f>=0?"🔁 حلقه! گربه کارها را بارها تکرار کرد. (اینجا بعد از ۱۵ بار خسته شد 😅)":"🎉 گربه برنامه‌ی تو را اجرا کرد!",1)};
+  show();place();
+});
+
+// S9: teach the computer warm vs cold colours (nearest-neighbour on hue)
+document.querySelectorAll(".lab-teach").forEach(el=>{
+  el.innerHTML='<div class="row"><div class="swatch"></div></div><div class="row ctl"></div><div class="row"><button class="mode">🤖 حالا کامپیوتر حدس بزند</button></div>'
+    +'<div class="bins"><div><b>🔥 گرم</b><div class="dots" data-l="w"></div></div><div><b>❄️ سرد</b><div class="dots" data-l="c"></div></div></div><p class="score muted" style="text-align:center"></p><p class="msg-line" aria-live="polite"></p>';
+  const sw=el.querySelector(".swatch"),ctl=el.querySelector(".ctl"),mode=el.querySelector(".mode"),score=el.querySelector(".score");
+  const L={w:"🔥 گرم",c:"❄️ سرد"},ex=[];let h=0,testing=false,right=0,total=0;
+  const color=()=>{h=Math.floor(Math.random()*360);sw.style.background="hsl("+h+" 85% 52%)"};
+  const dist=(a,b)=>{const d=Math.abs(a-b)%360;return Math.min(d,360-d)};
+  const learn=l=>{ex.push({h,l});const i=document.createElement("i");i.style.background="hsl("+h+" 85% 52%)";el.querySelector('.dots[data-l="'+l+'"]').append(i)};
+  const teach=()=>{testing=false;mode.textContent="🤖 حالا کامپیوتر حدس بزند";color();
+    ctl.innerHTML='<button data-l="w">'+L.w+'</button><button data-l="c">'+L.c+'</button>';
+    say(el,"👩‍🏫 به کامپیوتر یاد بده: این رنگ گرم است یا سرد؟");
+    ctl.querySelectorAll("button").forEach(b=>b.onclick=()=>{learn(b.dataset.l);color();say(el,"📚 کامپیوتر "+fa(ex.length)+" مثال دیده. ادامه بده، یا بگذار حدس بزند!")})};
+  const test=()=>{testing=true;mode.textContent="👩‍🏫 برگرد به یاد دادن";color();
+    if(!ex.length){ctl.innerHTML="";say(el,"🤖 من هنوز هیچ مثالی ندیده‌ام! اول یادم بده.","bad");return}
+    const g=ex.reduce((a,e)=>dist(e.h,h)<dist(a.h,h)?e:a).l;
+    say(el,"🤖 فکر می‌کنم این «"+L[g]+"» است. درست گفتم؟");
+    ctl.innerHTML='<button data-ok="1">✅ درست</button><button data-ok="0">❌ غلط</button>';
+    ctl.querySelectorAll("button").forEach(b=>b.onclick=()=>{total++;
+      if(b.dataset.ok==="1")right++;else learn(g==="w"?"c":"w");
+      score.textContent="امتیاز کامپیوتر: "+fa(right)+" از "+fa(total)+(b.dataset.ok==="1"?"":" · از اشتباهش یاد گرفت!");test()})};
+  mode.onclick=()=>testing?teach():test();
+  teach();
+});
+
+// S10: build a good prompt, protect private info, catch the AI's mistake
+document.querySelectorAll(".lab-prompt").forEach(el=>{
+  const G=[["موضوع",["ربات","گربه","دایناسور"]],["چه چیزی",["یک داستان","۳ نکته‌ی جالب"]],["برای چه کسی",["برای یک بچه‌ی ۹ ساله"]],["اندازه",["کوتاه"]]];
+  const FACTS={
+    "ربات":[["بعضی ربات‌ها روی مریخ حرکت می‌کنند.",1],["همه‌ی ربات‌ها شکل آدم هستند.",0],["جاروبرقی‌های رباتی خودشان خانه را تمیز می‌کنند.",1]],
+    "گربه":[["گربه‌ها روزی حدود ۱۵ ساعت می‌خوابند.",1],["گربه‌ها با سبیل‌شان فاصله‌ها را حس می‌کنند.",1],["گربه‌ها ۶ پا دارند.",0]],
+    "دایناسور":[["دایناسورها با آدم‌ها زندگی می‌کردند.",0],["پرنده‌ها از نسل دایناسورها هستند.",1],["بعضی دایناسورها از یک اتوبوس هم بلندتر بودند.",1]]};
+  const STORY={
+    "ربات":["یک ربات کوچک به اسم بیپ دلش می‌خواست برقصد.","هر بار که می‌چرخید، پیچ‌هایش جیرجیر می‌کرد!","یک روز گربه‌ی همسایه به او یاد داد نرم بچرخد و بیپ بهترین رقصنده‌ی شهر شد.","همه‌ی ربات‌های شهر برای دیدن رقصش جمع می‌شدند.","بیپ فهمید که دوست خوب از هر پیچ و مهره‌ای مهم‌تر است."],
+    "گربه":["پیشی یک گربه‌ی کنجکاو بود که عاشق جعبه بود.","یک روز داخل یک جعبه‌ی بزرگ پرید و... جعبه یک سفینه بود!","پیشی تا ماه پرواز کرد و با یک تکه پنیر برگشت.","همه‌ی گربه‌های محله می‌خواستند سوار سفینه شوند.","پیشی به نوبت همه را به ماه برد."],
+    "دایناسور":["دینو یک دایناسور کوچک بود که نمی‌توانست بلند غرش کند.","به‌جایش سوت می‌زد!","یک روز با سوتش دوستانش را از یک خطر نجات داد و همه فهمیدند هر کسی یک استعداد دارد.","از آن روز همه‌ی دایناسورها سوت زدن یاد گرفتند.","و جنگل پر از آهنگ شد."]};
+  el.innerHTML='<p class="muted">تکه‌ها را انتخاب کن تا سؤالت دقیق‌تر شود. می‌توانی خودت هم بنویسی.</p><div class="chips">'
+    +G.map((g,gi)=>'<div class="grp"><span>'+g[0]+'</span>'+g[1].map(o=>'<button class="chip-b" data-g="'+gi+'">'+o+'</button>').join("")+'</div>').join("")
+    +'</div><div class="row"><input id="prompt" aria-label="سؤال تو" placeholder="سؤال تو برای هوش مصنوعی"></div><div class="row"><button class="send">بفرست به هوش مصنوعی 🤖</button></div><div class="chat" aria-live="polite"></div><p class="msg-line"></p>';
+  const sel=[null,null,null,null],inp=el.querySelector("#prompt"),chat=el.querySelector(".chat");
+  const build=()=>{const [t,w,a,s]=sel;inp.value=[w||"چیزی",s?"کوتاه":"",t?"درباره‌ی "+t:"",a||"","بنویس"].filter(Boolean).join(" ")};
+  el.querySelectorAll(".chip-b").forEach(b=>b.onclick=()=>{const g=+b.dataset.g,on=sel[g]===b.textContent;
+    el.querySelectorAll('.chip-b[data-g="'+g+'"]').forEach(x=>x.classList.remove("sel"));
+    sel[g]=on?null:b.textContent;if(!on)b.classList.add("sel");build()});
+  const add=(cls,html)=>{const d=document.createElement("div");d.className=cls;d.innerHTML=html;chat.append(d);return d};
+  const send=()=>{
+    const p=inp.value.trim();if(!p)return;chat.innerHTML="";add("u",p.replace(/</g,"&lt;"));
+    if(/[0-9۰-۹]{4,}|آدرس|تلفن|رمز|خیابان|پلاک|مدرسه/.test(p)){add("b","⛔ صبر کن! به نظر می‌رسد اطلاعات خصوصی نوشتی. هیچ‌وقت این‌ها را به هوش مصنوعی نده.");say(el,"قانون ۲: اطلاعات خصوصی را به هوش مصنوعی نمی‌دهم.","bad");return}
+    const topic=Object.keys(FACTS).find(t=>p.includes(t)),facts=/نکته|چیز جالب/.test(p),kid=/۹|9|بچه|ساده/.test(p),short=/کوتاه/.test(p);
+    const stars=[topic,/داستان|نکته/.test(p),kid,short].filter(Boolean).length,
+      missing=[!topic&&"موضوع",!/داستان|نکته/.test(p)&&"چه چیزی می‌خواهی",!kid&&"برای چه کسی",!short&&"اندازه"].filter(Boolean);
+    const quality="⭐".repeat(stars)+"☆".repeat(4-stars);
+    if(!topic){add("b","🤔 درباره‌ی چی؟ سؤالت خیلی کلی است. نمی‌دانم چه جوابی بدهم!");say(el,"دقت سؤال: "+quality+" · بگو درباره‌ی چه چیزی.","bad");return}
+    if(facts){const b=add("b","<p>بفرما، ۳ نکته درباره‌ی "+topic+":</p><ol class=\"tight\">"+FACTS[topic].map((f,i)=>'<li data-i="'+i+'">'+f[0]+'</li>').join("")+"</ol>");
+      say(el,"دقت سؤال: "+quality+" · 🔍 هوش مصنوعی یک اشتباه کرده! روی جمله‌ی غلط کلیک کن.");
+      b.querySelectorAll("li").forEach(li=>li.onclick=()=>{const ok=!FACTS[topic][+li.dataset.i][1];
+        li.classList.add(ok?"wrong":"right-ok");say(el,ok?"🎉 پیدایش کردی! هوش مصنوعی گاهی با اطمینان اشتباه می‌کند. همیشه چک کن.":"نه، این یکی درست است. دوباره بگرد! 🔍",ok?1:"bad")})}
+    else{const s=STORY[topic].slice(0,short?3:5);add("b",(kid?"":"<small class=\"muted\">(با کلمه‌های سخت، چون نگفتی برای چه کسی است)</small><br>")+s.join(" "));
+      say(el,"دقت سؤال: "+quality+(missing.length?" · می‌توانستی بگویی: "+missing.join("، "):" · 🎉 سؤال عالی! هرچه دقیق‌تر بپرسی، جواب بهتر می‌گیری."),!missing.length)}
+  };
+  el.querySelector(".send").onclick=send;inp.onkeydown=e=>{if(e.key==="Enter")send()};
 });

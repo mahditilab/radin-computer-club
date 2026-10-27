@@ -233,6 +233,74 @@ S = [
  ),
 ]
 
+# ---------- Pictures (one per session) ----------
+def flow(*items):
+    """items alternate: (emoji, title, note) steps and arrow labels ('' for none). Reads right to left."""
+    out = []
+    for it in items:
+        if isinstance(it, tuple):
+            out.append(f'<div class="step"><span class="emo">{it[0]}</span><b>{it[1]}</b><small>{it[2]}</small></div>')
+        else:
+            out.append(f'<span class="arrow"><span class="ar">←</span><small>{it}</small></span>')
+    return f'<div class="flow">{"".join(out)}</div>'
+
+
+KEYS = "".join(f'<rect x="{103 + c * 19}" y="{202 + r * 12}" width="15" height="9" rx="2" class="f-line"/>' for r in range(3) for c in range(10))
+COMPUTER = f'''<svg viewBox="0 0 420 270" role="img" aria-label="یک کامپیوتر با بخش‌هایش">
+<g data-name="🔊 بلندگو" data-role="خروجی؛ صدا پخش می‌کند" tabindex="0" role="button"><rect x="28" y="70" width="58" height="112" rx="8" class="f-card"/><circle cx="57" cy="105" r="13" class="f-line"/><circle cx="57" cy="150" r="19" class="f-line"/></g>
+<g data-name="🖥️ صفحه‌نمایش" data-role="خروجی؛ تصویر را به ما نشان می‌دهد" tabindex="0" role="button"><rect x="196" y="145" width="28" height="22" class="f-card"/><rect x="168" y="165" width="84" height="9" rx="4" class="f-card"/><rect x="108" y="14" width="204" height="134" rx="8" class="f-card"/><rect x="120" y="26" width="180" height="110" rx="4" class="f-accent"/><text x="210" y="92" text-anchor="middle" style="font-size:34px">🙂</text></g>
+<g data-name="🗄️ کیس" data-role="خانه‌ی پردازنده (مغز) و حافظه" tabindex="0" role="button"><rect x="330" y="40" width="66" height="152" rx="6" class="f-card"/><circle cx="363" cy="64" r="7" class="f-good"/><rect x="343" y="92" width="40" height="6" rx="3" class="f-line"/><rect x="343" y="106" width="40" height="6" rx="3" class="f-line"/></g>
+<g data-name="⌨️ کیبورد" data-role="ورودی؛ حرف‌ها و عددها را وارد می‌کند" tabindex="0" role="button"><rect x="95" y="194" width="210" height="50" rx="6" class="f-card"/>{KEYS}</g>
+<g data-name="🖱️ ماوس" data-role="ورودی؛ نشانگر را روی صفحه حرکت می‌دهد" tabindex="0" role="button"><rect x="328" y="206" width="34" height="52" rx="17" class="f-card"/><line x1="345" y1="206" x2="345" y2="226" class="f-stroke"/></g>
+</svg>'''
+
+MOUSE = '''<svg viewBox="0 0 420 300" role="img" aria-label="ماوس و دکمه‌هایش">
+<rect x="150" y="40" width="120" height="210" rx="60" class="f-card"/>
+<path d="M210 40 A60 60 0 0 0 150 100 L150 125 L210 125 Z" class="f-accent"/>
+<path d="M210 40 A60 60 0 0 1 270 100 L270 125 L210 125 Z" class="f-sun"/>
+<rect x="202" y="58" width="16" height="36" rx="8" class="f-card"/>
+<line x1="150" y1="125" x2="270" y2="125" stroke="currentColor" class="f-stroke"/>
+<line x1="175" y1="85" x2="120" y2="60" class="f-stroke"/><line x1="245" y1="85" x2="300" y2="60" class="f-stroke"/><line x1="210" y1="95" x2="120" y2="185" class="f-stroke"/>
+<text x="70" y="40" text-anchor="middle" style="font-weight:900;font-size:15px">دکمه‌ی چپ</text>
+<text x="70" y="60" text-anchor="middle">کلیک · دابل‌کلیک</text><text x="70" y="78" text-anchor="middle">کشیدن و رها کردن</text>
+<text x="350" y="40" text-anchor="middle" style="font-weight:900;font-size:15px">دکمه‌ی راست</text>
+<text x="350" y="60" text-anchor="middle">راست‌کلیک:</text><text x="350" y="78" text-anchor="middle">منوی مخفی</text>
+<text x="70" y="200" text-anchor="middle" style="font-weight:900;font-size:15px">چرخ</text>
+<text x="70" y="220" text-anchor="middle">صفحه را بالا و</text><text x="70" y="238" text-anchor="middle">پایین می‌برد</text>
+<text x="210" y="285" text-anchor="middle">کف دست روی ماوس، انگشت اشاره روی دکمه‌ی چپ</text>
+</svg>'''
+
+FIGS = {
+ 1: ("کامپیوتر مثل بدن ما", flow(("⌨️🖱️🎤", "ورودی", "مثل چشم و گوش"), "", ("🧠", "پردازنده", "مثل مغز: فکر می‌کند"), "", ("💾", "حافظه", "مثل یادمان: نگه می‌دارد"), "", ("🖥️🔊🖨️", "خروجی", "مثل دهان و دست: جواب می‌دهد")), "می‌گیره، فکر می‌کنه، یادش می‌مونه، جواب میده."),
+ 2: ("ماوس از نزدیک", MOUSE, "دکمه‌ی چپ برای بیشتر کارها، دکمه‌ی راست برای منوی مخفی."),
+ 3: ("پوشه داخل پوشه، مثل کشو داخل کمد", '<ul class="tree"><li>💻 دسکتاپ<ul><li>📁 رادین<ul><li>📁 نقاشی‌ها<ul><li>🖼️ گربه.png</li><li>🖼️ خورشید.png</li></ul></li><li>📁 آهنگ‌ها<ul><li>🎵 تولد.mp3</li></ul></li><li>📝 قصه‌ی من.txt</li></ul></li></ul></li></ul>', "هر فایل یک «آدرس» دارد: دسکتاپ ← رادین ← نقاشی‌ها ← گربه.png"),
+ 4: ("کپی و پیست چطور کار می‌کند؟", flow(("📝", "متن", "«سلام»"), "Ctrl + C", ("📋", "کلیپ‌بورد", "حافظه‌ی موقت؛ متن را نگه می‌دارد"), "Ctrl + V", ("📝📝", "دو تا!", "«سلام سلام»")), "کلیپ‌بورد مثل یک جیب نامرئی است. هر بار که کپی می‌کنی، چیز قبلی را دور می‌اندازد."),
+ 5: ("وقتی آدرس یک سایت را می‌نویسی چه می‌شود؟", flow(("💻", "کامپیوتر رادین", "«zoo.kids را می‌خواهم»"), "درخواست", ("🛜", "اینترنت", "جاده‌هایی بین کامپیوترهای دنیا"), "", ("🏢", "سرور", "کامپیوتری که صفحه‌ی سایت را نگه می‌دارد")), "جواب (صفحه‌ی سایت) در کسری از ثانیه از همین راه برمی‌گردد."),
+ 6: ("چراغ راهنمایی اینترنت", '<div class="tl"><span class="lamp" style="background:#e5484d"></span><div><b>صبر کن</b><br>روی چیز عجیب کلیک نکن.</div><span class="lamp" style="background:#f2b705"></span><div><b>فکر کن</b><br>این راست است؟ این غریبه کیست؟</div><span class="lamp" style="background:#1f9d55"></span><div><b>از بابا یا مامان بپرس</b><br>هیچ‌وقت دعوا نمی‌شوی.</div></div>', "هر وقت شک داشتی: قرمز، زرد، سبز."),
+ 7: ("الگوریتم چطور کار می‌کند؟", flow(("📝", "الگوریتم", "دستورهای دقیق و به‌ترتیب"), "", ("🤖", "کامپیوتر", "دقیقاً همان را اجرا می‌کند، نه بیشتر"), "", ("🥪", "نتیجه", "دستور درست = ساندویچ خوشمزه")), "🐞 باگ = یک دستور اشتباه یا جا افتاده. پیدا کردنش را «دیباگ» می‌گویند."),
+ 8: ("صفحه‌ی اسکرچ", '<div class="scr"><div><p class="label">۱. جعبه‌ی بلوک‌ها</p><span class="blk ev">رویدادها</span><span class="blk mo">حرکت</span><span class="blk lo">ظاهر</span><span class="blk ct">کنترل</span></div>'
+    '<div><p class="label">۲. جای برنامه</p><span class="blk ev">🏁 وقتی پرچم سبز کلیک شد</span><span class="blk ct">🔁 همیشه تکرار کن</span><span class="blk mo">➡️ ۱۰ قدم برو</span><span class="blk mo">↔️ اگر به لبه رسیدی برگرد</span></div>'
+    '<div><p class="label">۳. صحنه</p><div class="stage" style="height:110px"><span class="cat" style="left:40%">🐈</span></div></div></div>', "بلوک‌ها را از جعبه به جای برنامه بکش. نتیجه را روی صحنه ببین."),
+ 9: ("هوش مصنوعی چطور یاد می‌گیرد؟", flow(("👍👍👍<br>👎👎👎", "مثال‌ها (داده)", "خیلی عکس با برچسب"), "", ("🧠⚙️", "آموزش", "الگوها را پیدا می‌کند"), "", ("❓", "عکس جدید", "که قبلاً ندیده"), "", ("🤖💬", "حدس", "«فکر کنم 👍 است!»")), "مثال بیشتر و متنوع‌تر = حدس بهتر. مثال کم یا اشتباه = حدس اشتباه."),
+ 10: ("گفتگوی درست با هوش مصنوعی", flow(("🧒✏️", "سؤال دقیق", "موضوع + چه چیزی + برای چه کسی"), "", ("🤖", "هوش مصنوعی", "جواب را می‌سازد"), "", ("💬", "جواب", "ممکن است اشتباه داشته باشد"), "", ("🔍✅", "چک کن", "با کتاب یا بابا")), "هوش مصنوعی کمک‌کننده است، نه جای فکر کردن تو."),
+}
+
+# ---------- Interactive labs (session 2's mouse lab lives in S[1]["games"]) ----------
+LABS = {
+ 1: [("آزمایشگاه: بخش‌های کامپیوتر را پیدا کن 🔎", f'<p class="muted">روی هر بخش کامپیوتر کلیک کن تا بفهمی چه کاری می‌کند.</p><div class="lab-parts"><figure class="fig">{COMPUTER}</figure><p class="msg-line" aria-live="polite">روی یک بخش کلیک کن!</p></div>'),
+     ("آزمایشگاه: داخل کامپیوتر چه می‌گذرد؟ 🧠", '<div class="lab-ipo"></div>')],
+ 3: [("آزمایشگاه: فایل‌ها را مرتب کن 🗂️", '<p class="muted">مثل دسکتاپ واقعی: فایل را بکش و در پوشه رها کن، روی پوشه دابل‌کلیک کن تا باز شود.</p><div class="lab-files"></div>')],
+ 4: [("آزمایشگاه: نویسنده‌ی کامپیوتری ✍️", '<p class="muted">ماموریت‌ها را یکی‌یکی انجام بده. می‌توانی متن را پاک کنی و خودت بنویسی!</p><div class="lab-editor"></div>')],
+ 5: [("آزمایشگاه: یک مرورگر تمرینی 🌐", '<p class="muted">این یک مرورگر کوچک تمرینی است. ماموریت‌های زیرش را انجام بده.</p><div class="lab-browser"></div>')],
+ 6: [("آزمایشگاه: تله‌ی «برنده شدی!» 🪤", '<p class="muted">بازی را شروع کن. اگر یک پنجره باز شد، چه کار می‌کنی؟</p><div class="lab-popup"></div>'),
+     ("آزمایشگاه: رمز قوی بساز 🔐", '<div class="lab-pass"></div>')],
+ 7: [("آزمایشگاه: ربات را برنامه‌نویسی کن 🤖", '<p class="muted">اول همه‌ی دستورها را بنویس، بعد اجرا کن. درست مثل یک برنامه‌نویس!</p><div class="lab-robot"></div>')],
+ 8: [("آزمایشگاه: اسکرچ کوچک 🐈", '<p class="muted">قبل از سایت اسکرچ، اینجا تمرین کن. یادت باشد: برنامه با یک رویداد شروع می‌شود.</p><div class="lab-scratch"></div>')],
+ 9: [("آزمایشگاه: به کامپیوتر رنگ‌ها را یاد بده 🎨", '<p class="muted">اول با چند مثال به کامپیوتر یاد بده کدام رنگ گرم است و کدام سرد. بعد بگذار حدس بزند. با ۲ مثال چقدر درست می‌گوید؟ با ۱۰ مثال چطور؟</p><div class="lab-teach"></div>')],
+ 10: [("آزمایشگاه: سؤال خوب بپرس 💬", '<p class="muted">یک سؤال بساز و بفرست. ببین هرچه دقیق‌تر بپرسی، جواب چقدر بهتر می‌شود. یک بار هم «۳ نکته‌ی جالب» بخواه و اشتباهش را پیدا کن!</p><div class="lab-prompt"></div>')],
+}
+
+
 HEAD = '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>{t}</title>' + FONT + '<link rel="stylesheet" href="style.css?v=' + V + '"></head><body>'
 
 
@@ -240,7 +308,9 @@ def session_page(n, s):
     prev = f'<a href="session-{n-1}.html">→ جلسه‌ی {fa(n-1)}</a>' if n > 1 else '<span></span>'
     nxt = f'<a href="session-{n+1}.html">جلسه‌ی {fa(n+1)} ←</a>' if n < len(S) else '<span></span>'
     rows = "".join(f'<tr><td class="t">{t}</td><td><b>{h}.</b> {d}</td></tr>' for t, h, d in s["steps"])
-    games = "".join(f'<div class="box"><h3>{h}</h3>{g}</div>' for h, g in s.get("games", []))
+    games = "".join(f'<div class="box"><h3>{h}</h3>{g}</div>' for h, g in LABS.get(n, []) + s.get("games", []))
+    ft, fb, fc = FIGS[n]
+    fig = f'<div class="box"><h3>🖼️ {ft}</h3><figure class="fig">{fb}<figcaption>{fc}</figcaption></figure></div>'
     links = "".join(f'<li><a href="{u}" target="_blank" rel="noopener">{l}</a></li>' for l, u in s.get("links", []))
     links = f'<div class="box"><h3>لینک‌های این جلسه</h3><ul class="tight">{links}</ul></div>' if links else ""
     words = "".join(f"<li><b>{w}</b>: {d}.</li>" for w, d in s["words"])
@@ -252,8 +322,9 @@ def session_page(n, s):
 <header class="hero"><span class="label">جلسه‌ی {fa(n)} · {s['phase']}</span><h1>{s['title']}</h1>
 <p><b>هدف:</b> {s['goal']}</p><p class="muted"><b>آماده کنید:</b> {s['prep']}</p></header>
 <section><h2>برنامه‌ی ۳۰ دقیقه</h2><div class="wrap"><table><tr><th>دقیقه</th><th>چه کار کنیم</th></tr>{rows}</table></div></section>
+{fig}
 <div class="box"><h3>{s['box'][0]}</h3>{s['box'][1]}</div>
-{games}{links}
+<section><h2>آزمایشگاه و بازی‌ها 🧪</h2>{games}</section>{links}
 <div class="box"><h3>کلمه‌های جدید</h3><ul class="tight">{words}</ul></div>
 <div class="box"><h3>پیام گروه بله</h3><p class="muted">بعد از جلسه، همراه عکس یا فیلم کار رادین بفرستید.</p>
 <div class="msg" id="bale">{escape(bale)}</div><div class="row" style="justify-content:flex-start"><button data-copy="bale">کپی پیام</button><span class="muted"></span></div></div>
