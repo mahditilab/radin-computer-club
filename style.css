@@ -173,3 +173,30 @@ figure{margin:0;display:grid;gap:8px}
 .chat .b li:hover{color:var(--accent)}
 .chat .b li.wrong{color:var(--bad);text-decoration:line-through}
 .chat .b li.right-ok{color:var(--good)}
+/* On-screen keyboard */
+.kb-wrap{overflow-x:auto;padding-bottom:4px}
+.kb{min-width:640px;display:grid;gap:4px;padding:10px;border-radius:12px;background:var(--line);direction:ltr;position:relative;outline:none;user-select:none}
+.kb:focus{box-shadow:0 0 0 3px var(--accent)}
+.kb-hint{position:absolute;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 72%,transparent);border-radius:12px;font-weight:900;font-size:1.1rem;z-index:1;cursor:pointer;direction:rtl}
+.kb:focus .kb-hint{display:none}
+.kb-row{display:flex;gap:4px}
+.key{flex:1 1 0;min-width:0;height:44px;border-radius:6px;background:var(--card);border-bottom:3px solid var(--muted);position:relative;font:700 .8rem system-ui,sans-serif;color:var(--fg);cursor:pointer}
+.key .en{position:absolute;top:3px;left:6px;white-space:nowrap}
+.key .fa{position:absolute;bottom:1px;right:6px;font:700 .9rem var(--font);color:var(--accent)}
+.key.wide .en{font-size:.72rem}
+.key.wide .fa{font-size:.7rem}
+.key.down{transform:translateY(2px);border-bottom-width:1px;background:var(--accent);color:var(--card)}
+.key.target{background:var(--sun);color:#1d2733;animation:pulse 1s infinite}
+.key.ok{background:var(--good);color:#fff}
+.key.bad{background:var(--bad);color:#fff}
+.key.down .fa,.key.target .fa,.key.ok .fa,.key.bad .fa{color:inherit}
+.arrows{display:flex;gap:4px;flex:3 1 0;min-width:0}
+.arrows .ud{display:grid;gap:2px;flex:1 1 0}
+.ar1{display:grid;place-items:center;font-size:1rem}
+.arrows .ud .key{height:21px;border-bottom-width:2px;font-size:.8rem}
+.target-text{direction:ltr;font-family:system-ui,sans-serif;min-height:1.6em}
+.sc-list button{line-height:1.4}
+.sc-list button.sel{background:var(--sun);border-color:var(--sun);color:#1d2733}
+.sc-list button.ok{border-color:var(--good);color:var(--good)}
+.sc-list button.ok.sel{color:#1d2733}
+@media (prefers-reduced-motion:reduce){.key.target{animation:none}}

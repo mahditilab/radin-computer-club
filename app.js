@@ -389,3 +389,116 @@ document.querySelectorAll(".lab-prompt").forEach(el=>{
   };
   el.querySelector(".send").onclick=send;inp.onkeydown=e=>{if(e.key==="Enter")send()};
 });
+
+// ================= On-screen Windows keyboard (English + Persian labels) =================
+// Some systems leave e.code empty for clipboard shortcuts; fall back to the letter.
+const codeOf=e=>e.code||(/^[a-z]$/i.test(e.key)?"Key"+e.key.toUpperCase():"");
+const kbPairs=(en,fa)=>[...en].map((c,i)=>["Key"+c,c,fa[i]]);
+const KB_ROWS=[
+  [["Backquote","`",""],..."1234567890".split("").map(d=>["Digit"+d,d,"۰۱۲۳۴۵۶۷۸۹"[d]]),["Minus","-","-"],["Equal","=","="],["Backspace","⌫ Backspace","پاک کردن",2]],
+  [["Tab","Tab ⇥","",1.5],...kbPairs("QWERTYUIOP","ضصثقفغعهخح"),["BracketLeft","[","ج"],["BracketRight","]","چ"],["Backslash","\\","پ",1.5]],
+  [["CapsLock","Caps Lock","",1.8],...kbPairs("ASDFGHJKL","شسیبلاتنم"),["Semicolon",";","ک"],["Quote","'","گ"],["Enter","Enter ↵","",2.2]],
+  [["ShiftLeft","⇧ Shift","",2.3],...kbPairs("ZXCVBNM","ظطزرذدئ"),["Comma",",","و"],["Period",".","."],["Slash","/","/"],["ShiftRight","⇧ Shift","",2.7]],
+  [["ControlLeft","Ctrl","",1.4],["MetaLeft","⊞ Win","",1.4],["AltLeft","Alt","",1.4],["Space","Space","فاصله",6],["AltRight","Alt","",1.4],["ControlRight","Ctrl","",1.4],"ARROWS"]
+];
+const ARROW_INFO="کلیدهای جهت ← ↑ → ↓: نشانگر متن را جابجا می‌کنند، یا در بازی‌ها حرکت می‌دهند.";
+const KB_INFO={
+  Space:"Space (فاصله): بین کلمه‌ها فاصله می‌گذارد. بزرگ‌ترین کلید کیبورد!",
+  Enter:"Enter: خط جدید می‌سازد، یا یعنی «تأیید، برو!».",
+  Backspace:"Backspace: حرفِ قبل از نشانگر را پاک می‌کند.",
+  ShiftLeft:"Shift: نگهش دار و یک حرف بزن = حرف بزرگ. با یک عدد = علامتِ روی آن (مثل ! یا @).",
+  CapsLock:"Caps Lock: روشنش کنی همه‌ی حروف انگلیسی بزرگ می‌شوند. دوباره بزنی خاموش می‌شود.",
+  Tab:"Tab: چند فاصله جلو می‌رود، یا به خانه‌ی بعدیِ یک فرم می‌پرد.",
+  ControlLeft:"Ctrl: تنها کاری نمی‌کند. با یک حرف میانبر می‌سازد، مثل Ctrl + C برای کپی.",
+  AltLeft:"Alt: با Shift با هم (Alt + Shift) زبان کیبورد را بین فارسی و انگلیسی عوض می‌کند.",
+  MetaLeft:"کلید ویندوز ⊞: منوی Start را باز می‌کند. (این صفحه نمی‌تواند آن را بگیرد، چون مال خود ویندوز است.)",
+  Backquote:"علامت ` (در فارسی با Shift: ÷)",
+  ArrowLeft:ARROW_INFO,ArrowRight:ARROW_INFO,ArrowUp:ARROW_INFO,ArrowDown:ARROW_INFO
+};
+const kbFind=c=>KB_ROWS.flat().find(x=>Array.isArray(x)&&x[0]===c);
+const kbInfo=(c,shift)=>{
+  const k=kbFind(c),n=c.replace(/(Shift|Control|Alt)Right/,"$1Left");
+  if(KB_INFO[c]||KB_INFO[n])return KB_INFO[c]||KB_INFO[n];
+  if(c.startsWith("Key"))return shift?"Shift + "+k[1]+" = حرف بزرگ «"+k[1]+"» 💪":"حرف «"+k[1].toLowerCase()+"» · در فارسی: «"+k[2]+"» · با Shift: «"+k[1]+"»";
+  if(c.startsWith("Digit"))return "عدد "+k[1]+" · در فارسی: "+k[2]+" · با Shift: یک علامت (مثل ! یا @)";
+  return k?"علامت «"+k[1]+"»"+(k[2]&&k[2]!==k[1]?" · در فارسی: «"+k[2]+"»":""):"";
+};
+const kbLabel=c=>{const k=kbFind(c);return k?k[1]:{ArrowLeft:"←",ArrowRight:"→",ArrowUp:"↑",ArrowDown:"↓"}[c]||c};
+// Draws the keyboard into host; returns helpers
+const makeKb=host=>{
+  const kb=document.createElement("div");
+  kb.className="kb";kb.tabIndex=0;kb.setAttribute("role","application");kb.setAttribute("aria-label","کیبورد روی صفحه");
+  const key=([code,en,fa,w=1])=>'<div class="key'+(w>1?" wide":"")+'" data-code="'+code+'" style="flex-grow:'+w+'"><span class="en">'+en+'</span>'+(fa?'<span class="fa">'+fa+'</span>':"")+'</div>';
+  const arrows='<div class="arrows"><div class="key ar1" data-code="ArrowLeft">←</div><div class="ud"><div class="key ar1" data-code="ArrowUp">↑</div><div class="key ar1" data-code="ArrowDown">↓</div></div><div class="key ar1" data-code="ArrowRight">→</div></div>';
+  kb.innerHTML='<div class="kb-hint">👆 اول روی کیبورد کلیک کن تا روشن شود</div>'+KB_ROWS.map(r=>'<div class="kb-row">'+r.map(k=>k==="ARROWS"?arrows:key(k)).join("")+'</div>').join("");
+  host.append(kb);
+  const get=c=>kb.querySelector('[data-code="'+c+'"]');
+  const flash=(c,cls,ms=300)=>{const k=get(c);if(k){k.classList.add(cls);setTimeout(()=>k.classList.remove(cls),ms)}};
+  kb.addEventListener("keyup",e=>{const k=get(codeOf(e));if(k)k.classList.remove("down")});
+  kb.addEventListener("blur",()=>kb.querySelectorAll(".down").forEach(k=>k.classList.remove("down")));
+  return {kb,get,flash};
+};
+
+// S2: press a real key, see it light up and learn what it does
+document.querySelectorAll(".lab-keys").forEach(el=>{
+  el.innerHTML='<div class="kb-wrap"></div><p class="msg-line" aria-live="polite">یک کلید روی کیبورد واقعی‌ات فشار بده، یا روی یک کلید اینجا کلیک کن.</p>';
+  const K=makeKb(el.firstChild),seen=new Set();
+  K.kb.addEventListener("keydown",e=>{const k=K.get(codeOf(e));if(!k)return;e.preventDefault();
+    k.classList.add("down");seen.add(codeOf(e));say(el,kbInfo(codeOf(e),e.shiftKey)+"   ("+fa(seen.size)+" کلید امتحان کردی)")});
+  K.kb.querySelectorAll(".key").forEach(k=>k.addEventListener("click",()=>{K.flash(k.dataset.code,"down");say(el,kbInfo(k.dataset.code,false))}));
+});
+
+// S2: the page lights a key, Radin finds it on his real keyboard
+document.querySelectorAll(".lab-findkey").forEach(el=>{
+  const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+  const LV=[
+    ()=>shuffle([..."ASDFGHJKLQWERTYUIOPZXCVBNM"]).slice(0,10).map(c=>["Key"+c,false]),
+    ()=>shuffle(["Space","Enter","Backspace","ShiftLeft","Tab","CapsLock","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"]).map(c=>[c,false]),
+    ()=>[..."RADIN"].map(c=>["Key"+c,true])
+  ];
+  el.innerHTML='<div class="row"><button data-lv="0">۱. حروف</button><button data-lv="1">۲. کلیدهای ویژه</button><button data-lv="2">۳. Shift + حرف</button></div><div class="big target-text" aria-live="polite">؟</div><div class="kb-wrap"></div><p class="msg-line" aria-live="polite">یک مرحله را انتخاب کن.</p>';
+  const K=makeKb(el.querySelector(".kb-wrap")),T=el.querySelector(".target-text");
+  let list=[],i=0,lv=0,start=0,wrong=0,typed="";
+  const clear=()=>K.kb.querySelectorAll(".target").forEach(k=>k.classList.remove("target"));
+  const show=()=>{clear();const [c,sh]=list[i];K.get(c).classList.add("target");
+    if(sh){K.get("ShiftLeft").classList.add("target");K.get("ShiftRight").classList.add("target")}
+    T.textContent=(sh?"Shift + ":"")+kbLabel(c);say(el,"کلید زرد را روی کیبورد واقعی‌ات پیدا کن و فشار بده! ("+fa(i+1)+" از "+fa(list.length)+")"+(typed?"   نوشتی: "+typed:""))};
+  el.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{lv=+b.dataset.lv;list=LV[lv]();i=0;wrong=0;typed="";start=performance.now();show();K.kb.focus()});
+  K.kb.addEventListener("keydown",e=>{
+    if(!K.get(codeOf(e)))return;e.preventDefault();K.get(codeOf(e)).classList.add("down");
+    if(i>=list.length||!list.length)return;
+    const [c,sh]=list[i];
+    if(/^Shift/.test(codeOf(e))&&sh)return; // holding Shift on the way to the letter
+    const ok=(codeOf(e)===c||(c==="ShiftLeft"&&codeOf(e)==="ShiftRight"))&&(!sh||e.shiftKey);
+    if(!ok){wrong++;K.flash(codeOf(e),"bad");
+      say(el,sh&&codeOf(e)===c?"تقریباً! Shift را نگه دار و همزمان «"+kbLabel(c)+"» را بزن.":"این «"+kbLabel(codeOf(e))+"» بود. دنبال «"+T.textContent+"» بگرد!","bad");return}
+    K.flash(c,"ok");if(sh)typed+=kbLabel(c);i++;
+    if(i<list.length){show();return}
+    clear();T.textContent="🏆";
+    const secs=Math.round((performance.now()-start)/1000);
+    say(el,(lv===2?"🎉 اسمت را با حروف بزرگ نوشتی: "+typed+"! ":"🎉 همه را پیدا کردی! ")+fa(list.length)+" کلید در "+fa(secs)+" ثانیه، "+fa(wrong)+" اشتباه.",1);
+  });
+});
+
+// S4: practise keyboard shortcuts (Ctrl + letter)
+document.querySelectorAll(".lab-shortcut").forEach(el=>{
+  const SC=[["KeyC","کپی"],["KeyV","پیست"],["KeyZ","برگرداندن"],["KeyB","پررنگ"],["KeyS","ذخیره"],["KeyA","انتخاب همه"]];
+  el.innerHTML='<div class="row sc-list">'+SC.map((s,j)=>'<button data-j="'+j+'"><span class="en">Ctrl + '+kbLabel(s[0])+'</span><br><small>'+s[1]+'</small></button>').join("")+'</div><div class="big target-text" aria-live="polite"></div><div class="kb-wrap"></div><p class="msg-line" aria-live="polite"></p>';
+  const K=makeKb(el.querySelector(".kb-wrap")),T=el.querySelector(".target-text"),btns=[...el.querySelectorAll("[data-j]")],done=new Set();let cur=0;
+  const show=()=>{K.kb.querySelectorAll(".target").forEach(k=>k.classList.remove("target"));
+    K.get("ControlLeft").classList.add("target");K.get("ControlRight").classList.add("target");K.get(SC[cur][0]).classList.add("target");
+    btns.forEach((b,j)=>b.classList.toggle("sel",j===cur));
+    T.textContent="Ctrl + "+kbLabel(SC[cur][0]);say(el,"Ctrl را نگه دار و همزمان «"+kbLabel(SC[cur][0])+"» را بزن تا "+SC[cur][1]+" کنی.")};
+  btns.forEach(b=>b.onclick=()=>{cur=+b.dataset.j;show();K.kb.focus()});
+  K.kb.addEventListener("keydown",e=>{
+    if(!K.get(codeOf(e)))return;e.preventDefault();K.get(codeOf(e)).classList.add("down");
+    if(/^Control/.test(codeOf(e)))return;
+    if(codeOf(e)===SC[cur][0]&&e.ctrlKey){
+      done.add(cur);btns[cur].classList.add("ok");K.flash(codeOf(e),"ok");
+      if(done.size===SC.length){say(el,"🎉 همه‌ی ۶ میانبر جادویی را بلدی! اینجا یک تمرین بود؛ در Word همین کلیدها واقعاً کار می‌کنند.",1);return}
+      say(el,"✅ آفرین! Ctrl + "+kbLabel(codeOf(e))+" یعنی «"+SC[cur][1]+"».",1);
+      cur=SC.findIndex((s,j)=>!done.has(j));setTimeout(show,900);
+    }else say(el,e.ctrlKey?"این Ctrl + "+kbLabel(codeOf(e))+" بود. دنبال «"+T.textContent+"» بگرد!":"یادت نرود: اول Ctrl را نگه دار!","bad");
+  });
+  show();
+});
