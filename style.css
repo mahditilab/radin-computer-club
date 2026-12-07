@@ -200,3 +200,16 @@ figure{margin:0;display:grid;gap:8px}
 .sc-list button.ok{border-color:var(--good);color:var(--good)}
 .sc-list button.ok.sel{color:#1d2733}
 @media (prefers-reduced-motion:reduce){.key.target{animation:none}}
+/* Scratch scripts, parts on the main page */
+.sfig{display:grid;gap:3px;justify-items:start;background:var(--bg);border-radius:10px;padding:14px;overflow-x:auto}
+.sfig .blk{margin-inline-start:calc(var(--d) * 36px);cursor:default;padding:5px 12px;font-size:.9rem}
+.blk.sn{background:#cf63cf}.blk.se{background:#5cb1d6}.blk.op{background:#59c059}.blk.va{background:#ff8c1a}
+.blk.sn:hover{background:#cf63cf}.blk.va:hover{background:#ff8c1a}
+.sheet{display:grid;gap:10px}
+.sheet div{display:grid;grid-template-columns:minmax(0,14rem) 1fr;gap:10px;align-items:end}
+.sheet span{border-bottom:2px dashed var(--line);min-height:1.6em}
+@media (max-width:560px){.sheet div{grid-template-columns:1fr}}
+.part{display:grid;gap:8px;margin-top:12px}
+.part h3{display:grid;gap:2px;font-size:1.3rem}
+ol.plan li.done .n{color:var(--good)}
+.donechip{display:inline-block;margin-inline-start:6px;font-size:.75rem;font-weight:700;color:var(--good);border:1px solid var(--good);border-radius:999px;padding:0 8px}
