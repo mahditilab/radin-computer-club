@@ -759,7 +759,7 @@ LABS = {
 }
 
 
-DONE = 8  # sessions already taught; marked on the main page
+DONE = 9  # sessions already taught; marked on the main page
 PARTS = []
 for n, s_ in enumerate(S, 1):
     if not PARTS or PARTS[-1][0] != s_["phase"]:
