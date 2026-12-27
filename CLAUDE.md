@@ -25,7 +25,7 @@ The CSS/JS links carry a `?v=` stamp (an md5 of `app.js` and `style.css`), so br
 
 ## build.py map
 
-- `S`: the list of session dicts (title, phase, goal, prep, steps, box, words, homework, bale_extra, links, and optionally fig, games, screen, guide, fixes, check). Sessions 9–20 come from `*SCRATCH`.
+- `S`: the list of session dicts (title, phase, goal, prep, steps, box, words, homework, bale_extra, links, and optionally fig, games, screen, guide, fixes, check). Sessions 9–20 come from `*SCRATCH`; sessions 21–28 are built with `ai(...)` and added with `S += [...]` (after `flow` and `LABS`, because they use them). They carry their own `fig` and `games`.
 - Parts on the main page come from consecutive `phase` values.
 - `FIGS` and `LABS` map a session number to `(title, html)` for its pictures and labs.
 - Scratch helpers:
@@ -40,6 +40,14 @@ The CSS/JS links carry a `?v=` stamp (an md5 of `app.js` and `style.css`), so br
 Each lab is a small component that starts from its class name (`.sorter`, `.star-game`, `.typing`, `.lab-*`). Use `say(el, text, ok)` for feedback: `ok` = 1 shows green, `"bad"` shows red.
 
 The keyboard (`KB_ROWS`, `makeKb`) follows the Windows US and legacy Windows Persian layouts. `codeOf(e)` falls back to `e.key` when `e.code` is empty.
+
+## AI track (21–28)
+
+- **Main principle: AI is a coach, not an answer machine.** Radin thinks first and writes his own ideas, then asks AI for questions and hints, then improves and chooses himself. Never write a step where AI gives him the solution before he has tried.
+- Radin trains a model himself (22–25) before he uses a chatbot (26–27); 28 is his own project.
+- Outside tools: Quick, Draw!, Teachable Machine, Machine Learning for Kids. The steps for 24–25 follow the site's own rock-paper-scissors worksheet (dated 2021). None of the steps has been clicked through on the live sites, so fix the wording when the family reports a difference.
+- Webcam rule: hands and toys only, no faces. Chatbots: Dad's account, Dad types.
+- Every guide has a fallback for when a site doesn't open.
 
 ## Status
 

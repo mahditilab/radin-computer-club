@@ -327,7 +327,7 @@ document.querySelectorAll(".lab-scratch").forEach(el=>{
   show();place();
 });
 
-// S9: teach the computer warm vs cold colours (nearest-neighbour on hue)
+// S22: teach the computer warm vs cold colours (nearest-neighbour on hue)
 document.querySelectorAll(".lab-teach").forEach(el=>{
   el.innerHTML='<div class="row"><div class="swatch"></div></div><div class="row ctl"></div><div class="row"><button class="mode">🤖 حالا کامپیوتر حدس بزند</button></div>'
     +'<div class="bins"><div><b>🔥 گرم</b><div class="dots" data-l="w"></div></div><div><b>❄️ سرد</b><div class="dots" data-l="c"></div></div></div><p class="score muted" style="text-align:center"></p><p class="msg-line" aria-live="polite"></p>';
@@ -352,7 +352,36 @@ document.querySelectorAll(".lab-teach").forEach(el=>{
   teach();
 });
 
-// S10: build a good prompt, protect private info, catch the AI's mistake
+// S23: one-sided training data. The "computer" is nearest-neighbour and trusts colour more than shape.
+document.querySelectorAll(".lab-bias").forEach(el=>{
+  const C={red:["قرمز","#d8392f"],yel:["زرد","#f2c230"],grn:["سبز","#5fae3e"]},N={a:"سیب",b:"موز"};
+  const KINDS=["a","b"].flatMap(s=>Object.keys(C).map(c=>({s,c})));
+  const svg=k=>'<svg viewBox="0 0 60 60" width="46" height="46" aria-hidden="true">'+(k.s==="a"
+    ?'<circle cx="30" cy="35" r="19" fill="'+C[k.c][1]+'"/><path d="M30 18q0-9 7-12" stroke="#6b4a2b" stroke-width="4" fill="none" stroke-linecap="round"/>'
+    :'<path d="M10 14q4 34 40 34q4-1 4-6q-26-2-36-30z" fill="'+C[k.c][1]+'"/><path d="M10 14l8-2-2-6-6 2z" fill="#6b4a2b"/>')+'</svg>';
+  const name=k=>N[k.s]+" "+C[k.c][0];
+  const dist=(x,y)=>(x.c!==y.c?2:0)+(x.s!==y.s?1:0);
+  let ex=[];
+  el.innerHTML='<p><b>۱. به کامپیوتر نشان بده:</b></p><div class="fruits pool">'+KINDS.map((k,i)=>'<button data-i="'+i+'">'+svg(k)+'<small>'+name(k)+'</small></button>').join("")+'</div>'
+    +'<p><b>۲. مثال‌هایی که دیده:</b></p><div class="fruits seen"></div>'
+    +'<div class="row"><button class="go">🧠 امتحان بگیر</button><button class="reset">🗑️ از نو</button></div><div class="fruits out"></div><p class="msg-line" aria-live="polite"></p>';
+  const seen=el.querySelector(".seen"),out=el.querySelector(".out");
+  const start=()=>{ex=[];seen.innerHTML="";out.innerHTML="";say(el,"اول فقط سیب قرمز و موز زرد را نشان بده و امتحان بگیر.")};
+  el.querySelectorAll(".pool button").forEach(b=>b.onclick=()=>{const k=KINDS[+b.dataset.i];ex.push(k);out.innerHTML="";
+    const d=document.createElement("span");d.innerHTML=svg(k);seen.append(d);say(el,"📚 "+fa(ex.length)+" مثال. این را یاد گرفت: "+name(k))});
+  el.querySelector(".reset").onclick=start;
+  el.querySelector(".go").onclick=()=>{
+    if(!ex.length){say(el,"🤖 هنوز هیچ مثالی ندیده‌ام!","bad");return}
+    let ok=0;
+    out.innerHTML=KINDS.map(k=>{const g=ex.reduce((a,e)=>dist(e,k)<dist(a,k)?e:a).s,r=g===k.s;ok+=r;
+      return '<span class="'+(r?"ok":"no")+'">'+svg(k)+'<small>🤖 «'+N[g]+'» '+(r?"✅":"❌")+'</small></span>'}).join("");
+    const one=new Set(ex.map(e=>e.s)).size===1;
+    if(ok===6)say(el,"🎉 ۶ از ۶! با مثال‌های متفاوت، فهمید که شکل مهم است نه فقط رنگ.",1);
+    else say(el,"نمره: "+fa(ok)+" از ۶. "+(one?"کامپیوتر فقط یک میوه دیده، پس همه‌چیز را همان می‌بیند!":"گول رنگ را خورد! کدام رنگ‌ها را از هر میوه ندیده؟"),"bad")};
+  start();
+});
+
+// S26: build a good prompt, protect private info, catch the AI's mistake
 document.querySelectorAll(".lab-prompt").forEach(el=>{
   const G=[["موضوع",["ربات","گربه","دایناسور"]],["چه چیزی",["یک داستان","۳ نکته‌ی جالب"]],["برای چه کسی",["برای یک بچه‌ی ۹ ساله"]],["اندازه",["کوتاه"]]];
   const FACTS={

@@ -236,3 +236,13 @@ ol.guide .blk{cursor:default;vertical-align:middle;margin:2px 0}
 .fixes dt{font-weight:700;margin-top:8px}
 .fixes dt::before{content:"❓ "}
 .fixes dd{margin:0;padding-inline-start:24px;color:var(--muted)}
+/* Fruit teacher (session 23) and machine-learning blocks */
+.fruits{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:30px}
+.fruits button,.fruits.out span{display:grid;justify-items:center;gap:2px;padding:8px 10px}
+.fruits.out span{border:2px solid var(--good);border-radius:12px;background:var(--bg)}
+.fruits.out .no{border-color:#c0392b}
+.seen svg{width:30px;height:30px}
+.blk.ai{background:#4a4a5e;color:#fff}
+ol.guide li>*{min-width:0}
+ol.guide a{overflow-wrap:anywhere}
+.sfig .blk .blk{padding:1px 10px}
