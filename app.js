@@ -427,6 +427,126 @@ document.querySelectorAll(".lab-shop").forEach(el=>{
   start();
 });
 
+// S35-40: circuit lab. Parts sit on the edges of a 4x3 grid of points; voltages come from nodal analysis.
+const CK={ // r: ohms; dir: has a direction (battery + end, LED/buzzer current) drawn at point b
+  wire:{n:"سیم",e:"➖",r:.02},battery:{n:"باتری",e:"🔋",r:.5,v:3,dir:1},bulb:{n:"لامپ",e:"💡",r:15},switch:{n:"کلید",e:"🎚️"},
+  led:{n:"LED",e:"🔴",r:10,vf:1.9,dir:1},resistor:{n:"مقاومت",e:"〰️",r:100},buzzer:{n:"بیزر",e:"🔔",r:120,vf:.6,dir:1},
+  spoon:{n:"قاشق فلزی",e:"🥄",r:.02},coin:{n:"سکه",e:"🪙",r:.02},foil:{n:"فویل",e:"🥡",r:.02},pencil:{n:"مغز مداد",e:"✏️",r:20},
+  eraser:{n:"پاک‌کن",e:"🧽",r:1e7},paper:{n:"کاغذ",e:"📄",r:1e7},ruler:{n:"خط‌کش پلاستیکی",e:"📏",r:1e7},wood:{n:"چوب",e:"🪵",r:1e7}};
+const CX=4,CY=3,EDGES=[];
+for(let n=0;n<CX*CY;n++){if(n%CX<CX-1)EDGES.push([n,n+1]);if(n+CX<CX*CY)EDGES.push([n,n+CX])}
+// slots: array aligned with EDGES of {k,rev,on} or undefined -> per slot {i: amps a->b, lvl: 0..1 light/sound, burnt}
+const solveCircuit=slots=>{
+  const N=CX*CY,OFF=1e-7,ends=(s,i)=>s.rev?[EDGES[i][1],EDGES[i][0]]:EDGES[i],act=slots.map(()=>false);let V;
+  for(let it=0;it<30;it++){
+    const A=Array.from({length:N},(_,r)=>Array.from({length:N+1},(_,c)=>r===c?1e-6:0));
+    slots.forEach((s,i)=>{if(!s)return;const P=CK[s.k],[a,b]=ends(s,i);
+      let g=s.k==="switch"?(s.on?50:OFF):P.vf&&!act[i]?OFF:1/P.r,src=P.v?P.v*g:P.vf&&act[i]?-P.vf*g:0;
+      A[a][a]+=g;A[b][b]+=g;A[a][b]-=g;A[b][a]-=g;A[b][N]+=src;A[a][N]-=src});
+    for(let c=0;c<N;c++){let p=c;for(let r=c+1;r<N;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];
+      for(let r=0;r<N;r++)if(r!==c){const f=A[r][c]/A[c][c];if(f)for(let k=c;k<=N;k++)A[r][k]-=f*A[c][k]}}
+    V=A.map((r,i)=>r[N]/r[i]);
+    let changed=false;
+    slots.forEach((s,i)=>{if(!s||!CK[s.k].vf)return;const [a,b]=ends(s,i),on=V[a]-V[b]>CK[s.k].vf;if(on!==act[i]){act[i]=on;changed=true}});
+    if(!changed)break}
+  return slots.map((s,i)=>{if(!s)return null;const P=CK[s.k],[a,b]=ends(s,i),d=V[a]-V[b];
+    const I=s.k==="switch"?(s.on?d*50:0):P.v?(d+P.v)/P.r:P.vf?(act[i]?(d-P.vf)/P.r:0):d/P.r,o={i:I,lvl:0,burnt:false};
+    if(s.k==="bulb"){o.burnt=Math.abs(d)>4.5;o.lvl=o.burnt?0:Math.min(1,d*d/8.4)}
+    if(s.k==="led"){o.burnt=I>.03;o.lvl=o.burnt?0:Math.min(1,I/.01)}
+    if(s.k==="buzzer")o.lvl=Math.min(1,I/.015);
+    if(o.lvl<.03)o.lvl=0;return o})};
+document.querySelectorAll(".lab-circuit").forEach(el=>{
+  const at=(a,b)=>EDGES.findIndex(e=>e[0]===a&&e[1]===b),f=n=>n.toLocaleString("fa-IR");
+  const ids=(S,k)=>S.map((s,i)=>s&&s.k===k?i:-1).filter(i=>i>=0),lit=(S,k)=>{const r=solveCircuit(S);return ids(S,k).filter(i=>r[i].lvl)};
+  const sw=(S,on)=>{const q=ids(S,"switch");return S.map((s,i)=>s&&s.k==="switch"?{...s,on:on[q.indexOf(i)]}:s)},without=(S,i)=>S.map((s,j)=>j===i?undefined:s);
+  const two=(S,a,b,c)=>ids(S,"switch").length===2&&!!lit(sw(S,[true,true]),"bulb").length&&!!lit(sw(S,[true,false]),"bulb").length===a&&!!lit(sw(S,[false,true]),"bulb").length===b&&!lit(sw(S,[false,false]),"bulb").length;
+  const B=[[at(9,10),{k:"battery"}]],seen={};
+  const MODES={
+    loop:{tools:["wire","battery","bulb"],start:[...B,[at(1,2),{k:"bulb"}]],m:[
+      ["لامپ را روشن کن. سیم‌ها باید یک راه کامل بسازند.",S=>lit(S,"bulb").length],
+      ["حالا مدار را از یک جا قطع کن (یک سیم را پاک کن). چه شد؟",S=>ids(S,"bulb").length&&ids(S,"battery").length&&!lit(S,"bulb").length],
+      ["دوباره وصلش کن و باتری را برعکس کن (دست 👆 را بردار و روی باتری بزن). لامپ هنوز روشن می‌شود؟",S=>lit(S,"bulb").length&&S[B[0][0]]?.rev]]},
+    test:{tools:["spoon","coin","foil","pencil","eraser","paper","ruler","wood"],only:at(2,6),start:[...B,[at(1,2),{k:"bulb"}],[at(1,5),{k:"wire"}],[at(5,9),{k:"wire"}],[at(6,10),{k:"wire"}]],m:[
+      ["۳ چیز پیدا کن که برق را رد می‌کنند.",()=>Object.values(seen).filter(x=>x).length>=3],
+      ["۳ چیز پیدا کن که برق را رد نمی‌کنند.",()=>Object.values(seen).filter(x=>!x).length>=3],
+      ["همه‌ی ۸ چیز را امتحان کن. کدام لامپ را کم‌نور روشن کرد؟",()=>Object.keys(seen).length===8]]},
+    switch:{tools:["wire","battery","bulb","switch"],start:[...B,[at(1,2),{k:"bulb"}]],m:[
+      ["مداری بساز که یک کلید داشته باشد و لامپ را روشن کند.",S=>ids(S,"switch").length&&lit(S,"bulb").length],
+      ["فقط با کلید لامپ را خاموش کن (با دست 👆 روی کلید بزن).",S=>ids(S,"switch").length&&!lit(S,"bulb").length&&lit(sw(S,[true,true,true,true]),"bulb").length],
+      ["دو کلید بگذار که لامپ فقط وقتی روشن شود که کلید ۱ «و» کلید ۲ بسته باشند.",S=>two(S,false,false)],
+      ["سخت! دو کلید که با کلید ۱ «یا» کلید ۲ روشن شود.",S=>two(S,true,true)]]},
+    led:{tools:["wire","battery","led","resistor","switch"],start:B,m:[
+      ["LED را با کمک مقاومت روشن کن.",S=>lit(S,"led").length&&ids(S,"resistor").length],
+      ["LED را برعکس کن (دست 👆). چه شد؟",S=>ids(S,"led").length&&!lit(S,"led").length&&ids(S,"led").some(i=>lit(S.map((s,j)=>j===i?{...s,rev:!s.rev}:s),"led").length)],
+      ["فقط روی صفحه: مقاومت را بردار و به‌جایش سیم بگذار. چه بلایی سر LED آمد؟",S=>{const r=solveCircuit(S);return ids(S,"led").some(i=>r[i].burnt)}]]},
+    series:{tools:["wire","battery","bulb"],start:B,m:[
+      ["دو لامپ را پشت سر هم در یک راه بگذار (سری). پرنور هستند یا کم‌نور؟",S=>{const l=lit(S,"bulb"),r=solveCircuit(S);return ids(S,"bulb").length===2&&l.length===2&&l.every(i=>r[i].lvl<.5)}],
+      ["حالا به هر لامپ راه خودش را بده (موازی) تا هر دو پرنور شوند.",S=>{const l=lit(S,"bulb"),r=solveCircuit(S);return ids(S,"bulb").length===2&&l.length===2&&l.every(i=>r[i].lvl>.7)}],
+      ["از مدار موازی یک لامپ را پاک کن. آن یکی هنوز روشن است؟",S=>{const l=lit(S,"bulb");return ids(S,"bulb").length===1&&l.length===1&&solveCircuit(S)[l[0]].lvl>.7}]]},
+    free:{tools:["wire","battery","bulb","switch","led","resistor","buzzer"],start:B,m:[
+      ["بیزر را به صدا دربیاور. اگر ساکت است، برعکسش کن.",S=>lit(S,"buzzer").length],
+      ["یک زنگ بساز: بیزر فقط با کلید صدا بدهد.",S=>ids(S,"switch").length&&lit(S,"buzzer").length&&!lit(sw(S,[false,false,false,false]),"buzzer").length],
+      ["نور و صدا با هم: بیزر و یک لامپ یا LED همزمان کار کنند.",S=>lit(S,"buzzer").length&&(lit(S,"bulb").length||lit(S,"led").length)]]}};
+  const mode=MODES[el.dataset.mode],xy=n=>[40+n%CX*110,40+(n/CX|0)*95];
+  let S,tool,done;
+  el.innerHTML='<ol class="tight missions"></ol><div class="row tools" role="group" aria-label="قطعه‌ها"></div><svg class="board" viewBox="0 0 410 270" role="group" aria-label="صفحه‌ی مدار"></svg><p class="msg-line" aria-live="polite"></p><div class="row"><button class="reset">🗑️ از نو</button></div>';
+  const svg=el.querySelector(".board"),tools=el.querySelector(".tools");
+  const TOOLS=mode.only===undefined?["hand",...mode.tools,"erase"]:mode.tools;
+  const label=t=>t==="hand"?"👆 دست":t==="erase"?"❌ پاک کردن":CK[t].e+" "+CK[t].n;
+  tools.innerHTML=TOOLS.map(t=>'<button class="chip-b" data-t="'+t+'">'+label(t)+'</button>').join("");
+  const draw=(s,o)=>{ // drawn along the x axis from 0 to len, direction a->b
+    const lead=(p,q)=>'<path class="w" d="M'+p+' 0H'+q+'"/>';
+    return len=>{const m=len/2,t=(x,c)=>'<text x="'+m+'" y="'+x+'" text-anchor="middle" class="up">'+c+'</text>';
+      switch(s.k){
+        case"wire":return lead(0,len);
+        case"battery":return lead(0,m-26)+lead(m+26,len)+'<rect x="'+(m-26)+'" y="-12" width="52" height="24" rx="4" fill="#3b4252" stroke="currentColor"/><rect x="'+(m+10)+'" y="-12" width="16" height="24" rx="4" fill="#e0a100"/><path d="M'+(m+13)+' 0h10M'+(m+18)+' -5v10M'+(m-20)+' 0h10" stroke="#fff" stroke-width="2.5"/>';
+        case"bulb":return lead(0,m-16)+lead(m+16,len)+(o.lvl?'<circle cx="'+m+'" r="'+(18+16*o.lvl)+'" fill="#ffd23f" opacity="'+(.25+.45*o.lvl)+'"/>':"")+'<circle cx="'+m+'" r="16" fill="'+(o.lvl?"#ffd23f":"var(--card)")+'" fill-opacity="'+(o.lvl?.35+.65*o.lvl:1)+'" stroke="currentColor" stroke-width="2.5"/><path d="M'+(m-9)+' -9l18 18m0-18l-18 18" stroke="currentColor" stroke-width="2"/>';
+        case"switch":return lead(0,m-18)+lead(m+18,len)+'<circle cx="'+(m-18)+'" r="4" fill="currentColor"/><circle cx="'+(m+18)+'" r="4" fill="currentColor"/><path d="M'+(m-18)+' 0L'+(m+(s.on?18:12))+' '+(s.on?0:-20)+'" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/>';
+        case"led":return lead(0,m-12)+lead(m+12,len)+(o.lvl?'<circle cx="'+m+'" r="'+(16+12*o.lvl)+'" fill="#ff4d4d" opacity=".45"/>':"")+'<path d="M'+(m-11)+' -12v24l22 -12z" fill="'+(o.burnt?"#555":o.lvl?"#ff4d4d":"#a33")+'" stroke="currentColor" stroke-width="2"/><path d="M'+(m+11)+' -12v24" stroke="currentColor" stroke-width="3"/>';
+        case"resistor":return lead(0,m-22)+lead(m+22,len)+'<path d="M'+(m-22)+' 0l4 -9 7 18 7 -18 7 18 7 -18 7 18 5 -9" fill="none" stroke="currentColor" stroke-width="2.5"/>';
+        case"buzzer":return lead(0,m-15)+lead(m+15,len)+(o.lvl?'<circle cx="'+m+'" r="26" fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray="6 5"/>':"")+'<circle cx="'+m+'" r="15" fill="#222" stroke="currentColor" stroke-width="2"/><circle cx="'+m+'" r="4" fill="#888"/><path class="plus" d="M'+(m-28)+' -14h8m-4 -4v8" stroke="currentColor" stroke-width="2"/>';
+        default:return lead(0,m-16)+lead(m+16,len)+t(8,CK[s.k].e)}}};
+  const render=()=>{
+    const R=solveCircuit(S),act=document.activeElement,keep=svg.contains(act)?act.dataset.i:null;
+    let h="";
+    EDGES.forEach((e,i)=>{const s=S[i],flip=s&&s.rev,[p,q]=(flip?[e[1],e[0]]:e).map(xy),len=Math.hypot(q[0]-p[0],q[1]-p[1]),ang=Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI;
+      const free=mode.only===undefined||mode.only===i;
+      h+='<g class="slot'+(free?"":" fixed")+'" data-i="'+i+'"'+(free?' tabindex="0" role="button"':"")+' aria-label="'+(s?CK[s.k].n:"خالی")+'" transform="translate('+p+') rotate('+ang+')"><rect class="hit" x="14" y="-22" width="'+(len-28)+'" height="44" rx="8"/>'
+        +(s?draw(s,R[i])(len)+(Math.abs(R[i].i)>.001?'<path class="flow-i'+(R[i].i<0?" back":"")+'" d="M4 0H'+(len-4)+'"/>':"")+(R[i].burnt?'<g transform="translate('+len/2+') rotate('+(-ang)+')"><text y="9" text-anchor="middle" font-size="26">💥</text></g>':""):'<path class="empty" d="M18 0H'+(len-18)+'"/>')+'</g>'});
+    for(let n=0;n<CX*CY;n++){const [x,y]=xy(n);h+='<circle cx="'+x+'" cy="'+y+'" r="5" class="pt"/>'}
+    svg.innerHTML=h;
+    svg.querySelectorAll(".up").forEach(t=>{const g=t.closest(".slot"),a=/rotate\(([^)]+)/.exec(g.getAttribute("transform"))[1];t.setAttribute("transform","rotate("+(-a)+" "+t.getAttribute("x")+" 0)")});
+    if(keep!==null)svg.querySelector('[data-i="'+keep+'"]')?.focus();
+    el.querySelector(".missions").innerHTML=mode.m.map((m,i)=>'<li class="'+(i<done?"ok":i===done?"now":"later")+'">'+(i<done?"✅ ":"")+m[0]+"</li>").join("");
+    return R};
+  const update=()=>{
+    let R=solveCircuit(S);
+    const hot=S.some((s,i)=>s&&s.k==="battery"&&Math.abs(R[i].i)>1.5),burnt=S.findIndex((s,i)=>s&&R[i].burnt);
+    if(mode.only!==undefined&&S[mode.only])seen[S[mode.only].k]=!!lit(S,"bulb").length;
+    let won=false;
+    while(done<mode.m.length&&!hot&&mode.m[done][1](S)){done++;won=true}
+    render();
+    const on=S.filter((s,i)=>s&&R[i].lvl).length,test=mode.only!==undefined&&S[mode.only];
+    const status=hot?"🔥 اتصال کوتاه! برق از یک راه خیلی آسان می‌رود و باتری داغ می‌شود. فوراً یک سیم را بردار."
+      :burnt>=0?"💥 "+CK[S[burnt].k].n+" سوخت! برق زیادی از آن رد شد."
+      :test?CK[test.k].n+(seen[test.k]?(R[at(1,2)].lvl<.5?" برق را کمی رد می‌کند: کم‌نور!":" برق را رد می‌کند ✅ (رسانا)"):" برق را رد نمی‌کند ⛔ (نارسانا)")
+      :on?"⚡ برق می‌چرخد!":"هنوز چیزی روشن نیست. راه از + تا − باتری کامل است؟";
+    say(el,status+(won?(done===mode.m.length?" 🎉 همه‌ی ماموریت‌ها تمام شد!":" 🎯 ماموریت "+f(done)+" انجام شد!"):""),hot||(burnt>=0&&!won)?"bad":won||on?1:0)};
+  const pick=t=>{tool=t;tools.querySelectorAll("button").forEach(b=>{b.classList.toggle("sel",b.dataset.t===t);b.setAttribute("aria-pressed",b.dataset.t===t)})};
+  const tap=i=>{const s=S[i];
+    if(tool==="erase")S[i]=undefined;
+    else if(tool==="hand"||(s&&s.k===tool&&mode.only===undefined)){if(!s){say(el,"اینجا خالی است. اول یک قطعه از بالا انتخاب کن.");return}
+      if(s.k==="switch")s.on=!s.on;else if(CK[s.k].dir)s.rev=!s.rev;else return}
+    else S[i]={k:tool};
+    update()};
+  const hit=e=>{const g=e.target.closest(".slot");return g&&!g.classList.contains("fixed")?+g.dataset.i:-1};
+  svg.onclick=e=>{const i=hit(e);if(i>=0)tap(i)};
+  svg.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){const i=hit(e);if(i>=0){e.preventDefault();tap(i)}}};
+  tools.onclick=e=>{const b=e.target.closest("button");if(b)pick(b.dataset.t)};
+  const start=()=>{S=EDGES.map(()=>undefined);mode.start.forEach(([i,s])=>S[i]={...s});done=0;Object.keys(seen).forEach(k=>delete seen[k]);pick(mode.tools[0]);render();say(el,mode.only===undefined?"یک قطعه انتخاب کن و روی خط‌چین‌ها بزن.":"اول حدس بزن، بعد یک چیز را در جای خالی بگذار.")};
+  el.querySelector(".reset").onclick=start;start();
+});
+
 // S26: build a good prompt, protect private info, catch the AI's mistake
 document.querySelectorAll(".lab-prompt").forEach(el=>{
   const G=[["موضوع",["ربات","گربه","دایناسور"]],["چه چیزی",["یک داستان","۳ نکته‌ی جالب"]],["برای چه کسی",["برای یک بچه‌ی ۹ ساله"]],["اندازه",["کوتاه"]]];

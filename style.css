@@ -256,3 +256,24 @@ ol.guide a{overflow-wrap:anywhere}
 .savebars .hit{background:var(--good)}
 .savebars small{position:absolute;top:100%;inset-inline:0;text-align:center;font-size:.7rem;color:var(--muted)}
 .lab-shop .news{font-weight:700;text-align:center;padding:10px;border-radius:10px;background:var(--bg)}
+/* Circuit lab (sessions 35-40) */
+.lab-circuit{display:grid;gap:10px}
+.lab-circuit .tools{gap:6px}
+.board{width:100%;max-width:620px;margin-inline:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;color:var(--fg);direction:ltr;touch-action:manipulation}
+.board .slot{cursor:pointer;outline:none}
+.board .fixed{cursor:default}
+.board .hit{fill:transparent}
+.board .slot:not(.fixed):hover .hit,.board .slot:focus-visible .hit{fill:color-mix(in srgb,var(--accent) 18%,transparent)}
+.board .slot:focus-visible .hit{stroke:var(--accent);stroke-width:2}
+.board .w{stroke:currentColor;stroke-width:4;stroke-linecap:round;fill:none}
+.board .empty{stroke:var(--line);stroke-width:3;stroke-dasharray:3 9;stroke-linecap:round}
+.board .fixed .empty{opacity:.25}
+.board .pt{fill:var(--muted)}
+.board .up{font-size:26px}
+.board .flow-i{stroke:#ffb000;stroke-width:4;stroke-dasharray:2 12;stroke-linecap:round;fill:none;pointer-events:none;animation:flow-i .7s linear infinite}
+.board .flow-i.back{animation-direction:reverse}
+@keyframes flow-i{to{stroke-dashoffset:-14}}
+@media (prefers-reduced-motion:reduce){.board .flow-i{animation:none}}
+.missions .ok{color:var(--good)}
+.missions .now{font-weight:700}
+.missions .later{color:var(--muted)}
