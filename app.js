@@ -381,6 +381,52 @@ document.querySelectorAll(".lab-bias").forEach(el=>{
   start();
 });
 
+// S31: savings calculator; S32-33: lemonade stand (all amounts in toman)
+const toman=n=>n.toLocaleString("fa-IR")+" تومان";
+const num=v=>+v.replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[^0-9]/g,"");
+document.querySelectorAll(".lab-save").forEach(el=>{
+  const F=[["goal","🎯 قیمت هدف",600000],["have","🏦 الان دارم",0],["week","📅 هر هفته",50000]];
+  if(el.dataset.inflation)F.push(["rise","🎈 هر هفته قیمت چقدر گران‌تر می‌شود",+el.dataset.inflation]);
+  el.innerHTML='<div class="money-in">'+F.map(f=>'<label>'+f[1]+'<input inputmode="numeric" data-k="'+f[0]+'" value="'+f[2].toLocaleString("fa-IR")+'"></label>').join("")+'</div><div class="savebars" aria-hidden="true"></div><p class="msg-line" aria-live="polite"></p>';
+  const get=k=>num(el.querySelector('[data-k="'+k+'"]').value),bars=el.querySelector(".savebars");
+  const run=()=>{const g=get("goal"),h=get("have"),w=get("week"),r=F.length>3?get("rise"):0;bars.innerHTML="";
+    if(!g){say(el,"قیمت هدفت را بنویس.","bad");return}
+    if(h>=g){say(el,"🎉 همین حالا پولش را داری! هنوز هم آن را می‌خواهی؟",1);return}
+    if(!w){say(el,"اگر هیچ پولی کنار نگذاری، هیچ‌وقت نمی‌رسی! یک عدد بنویس.","bad");return}
+    if(r>=w){say(el,"🏃 قیمت از پس‌انداز تو تندتر می‌دود! هیچ‌وقت به آن نمی‌رسی. بیشتر کنار بگذار یا هدف دیگری انتخاب کن.","bad");return}
+    const n=Math.ceil((g-h)/(w-r)),show=Math.min(n,20);
+    for(let i=1;i<=show;i++){const k=Math.ceil(n*i/show),d=document.createElement("i");d.style.height=Math.max(4,Math.min(100,(h+w*k)/(g+r*k)*100))+"%";d.innerHTML="<small>"+k.toLocaleString("fa-IR")+"</small>";if(k===n)d.className="hit";bars.append(d)}
+    const n2=Math.ceil((g-h)/(w*2-r)),n0=Math.ceil((g-h)/w);
+    if(r){say(el,"⏳ "+n.toLocaleString("fa-IR")+" هفته. بدون تورم "+n0.toLocaleString("fa-IR")+" هفته می‌شد. قیمت آن روز: "+toman(g+r*n),1);return}
+    say(el,"⏳ "+n.toLocaleString("fa-IR")+" هفته تا هدف."+(n2<n?" اگر هر هفته دو برابر کنار بگذاری: "+n2.toLocaleString("fa-IR")+" هفته.":""),1)};
+  el.querySelectorAll("input").forEach(i=>{i.oninput=run;i.onblur=()=>{i.value=num(i.value).toLocaleString("fa-IR")}});
+  run();
+});
+// Customers fall by 1 for every 1,000 toman of price; "crowd" is how many would take it for free.
+document.querySelectorAll(".lab-shop").forEach(el=>{
+  const N={t:"☁️ یک روز معمولی",crowd:35,cost:15};
+  const DAYS=el.dataset.mode==="events"?[N,{t:"☀️ هوا خیلی گرم شد! همه تشنه‌اند.",crowd:50,cost:15},{t:"❄️ هوا سرد شد. کمتر کسی لیموناد می‌خواهد.",crowd:26,cost:15},
+    {t:"🍋 لیمو کم و گران شد. حالا هر لیوان ۲۵٬۰۰۰ تومان خرج دارد!",crowd:40,cost:25},{t:"🏪 یک دکه‌ی دیگر روبه‌رویت باز شد و مشتری‌ها نصف شدند.",crowd:26,cost:15}]:[N,N,N];
+  let day,total;
+  const start=()=>{day=0;total=0;
+    el.innerHTML='<p class="news"></p><div class="money-in"><label>🏷️ قیمت هر لیوان: <b class="pv"></b><input type="range" class="p" min="5" max="50" step="5" value="20"></label><label>🥤 چند لیوان بسازم: <b class="qv"></b><input type="range" class="q" min="0" max="30" value="10"></label></div><div class="row"><button class="sell">باز کن!</button></div><p class="msg-line" aria-live="polite"></p><div class="wrap"><table hidden><tr><th>روز</th><th>قیمت</th><th>ساختم</th><th>فروختم</th><th>سود</th></tr></table></div>';
+    const p=el.querySelector(".p"),q=el.querySelector(".q"),btn=el.querySelector(".sell"),tb=el.querySelector("table"),f=n=>n.toLocaleString("fa-IR");
+    const show=()=>{el.querySelector(".pv").textContent=toman(p.value*1000);el.querySelector(".qv").textContent=f(+q.value)};
+    const news=()=>{el.querySelector(".news").textContent="روز "+f(day+1)+" از "+f(DAYS.length)+": "+DAYS[day].t};
+    p.oninput=q.oninput=show;show();news();say(el,"قیمت و تعداد را انتخاب کن، بعد دکه را باز کن.");
+    btn.onclick=()=>{
+      if(day>=DAYS.length){start();return}
+      const D=DAYS[day],want=Math.max(0,D.crowd-p.value),sold=Math.min(want,+q.value),profit=(sold*p.value-q.value*D.cost)*1000;
+      total+=profit;day++;tb.hidden=false;
+      tb.insertAdjacentHTML("beforeend","<tr><td>"+f(day)+"</td><td>"+f(p.value*1000)+"</td><td>"+f(+q.value)+"</td><td>"+f(sold)+"</td><td>"+(profit<0?"ضرر ":"")+f(Math.abs(profit))+"</td></tr>");
+      const why=+q.value===0?"هیچ لیوانی نساختی!":+p.value<D.cost?"ارزان‌تر از هزینه فروختی؛ هر لیوان ضرر است.":want>q.value?"لیموناد تمام شد و "+f(want-q.value)+" مشتری دست خالی رفتند.":want<q.value?f(q.value-want)+" لیوان ماند و دور ریخته شد.":"دقیقاً به اندازه ساختی! 👏";
+      const res=(profit<0?"😟 ضرر: ":"💚 سود: ")+toman(Math.abs(profit))+" · "+why;
+      if(day<DAYS.length){news();say(el,res,profit<0?"bad":1)}
+      else{btn.textContent="🔁 دوباره بازی کن";el.querySelector(".news").textContent="🏁 بازار تمام شد. جمع: "+(total<0?"ضرر ":"سود ")+toman(Math.abs(total));say(el,res+" · می‌توانی رکوردت را بهتر کنی؟",profit<0?"bad":1)}
+    }};
+  start();
+});
+
 // S26: build a good prompt, protect private info, catch the AI's mistake
 document.querySelectorAll(".lab-prompt").forEach(el=>{
   const G=[["موضوع",["ربات","گربه","دایناسور"]],["چه چیزی",["یک داستان","۳ نکته‌ی جالب"]],["برای چه کسی",["برای یک بچه‌ی ۹ ساله"]],["اندازه",["کوتاه"]]];

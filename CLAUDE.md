@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-A course in Persian for Radin (age 9): computer basics, Scratch, AI. 30-minute sessions, twice a week. Dad sits beside him; Radin does the work himself. After each session they post the result in a family **Bale** group.
+A course in Persian for Radin (age 9): computer basics, Scratch, AI, money. 30-minute sessions, twice a week. Dad sits beside him; Radin does the work himself. After each session they post the result in a family **Bale** group.
 Live: https://mahditilab.github.io/radin-computer-club/ (GitHub Pages, `main` branch root).
 
 ## Rules
@@ -25,7 +25,7 @@ The CSS/JS links carry a `?v=` stamp (an md5 of `app.js` and `style.css`), so br
 
 ## build.py map
 
-- `S`: the list of session dicts (title, phase, goal, prep, steps, box, words, homework, bale_extra, links, and optionally fig, games, screen, guide, fixes, check). Sessions 9–20 come from `*SCRATCH`; sessions 21–28 are built with `ai(...)` and added with `S += [...]` (after `flow` and `LABS`, because they use them). They carry their own `fig` and `games`.
+- `S`: the list of session dicts (title, phase, goal, prep, steps, box, words, homework, bale_extra, links, and optionally fig, games, screen, guide, fixes, check). Sessions 9–20 come from `*SCRATCH`; sessions 21–28 are built with `ai(...)` and 29–34 with `money(...)`, and added with `S += [...]` (after `flow` and `LABS`, because they use them). They carry their own `fig` and `games`.
 - Parts on the main page come from consecutive `phase` values.
 - `FIGS` and `LABS` map a session number to `(title, html)` for its pictures and labs.
 - Scratch helpers:
@@ -48,6 +48,13 @@ The keyboard (`KB_ROWS`, `makeKb`) follows the Windows US and legacy Windows Per
 - Outside tools: Quick, Draw!, Teachable Machine, Machine Learning for Kids. The steps for 24–25 follow the site's own rock-paper-scissors worksheet (dated 2021). None of the steps has been clicked through on the live sites, so fix the wording when the family reports a difference.
 - Webcam rule: hands and toys only, no faces. Chatbots: Dad's account, Dad types.
 - Every guide has a fallback for when a site doesn't open.
+
+## Money track (29–34)
+
+- One running story: Radin designs a small business (32) and runs it for the family on market day (34). He makes the decisions; Dad only asks questions.
+- Amounts are in **toman** through `T(n)`; in JS use `toman(n)`. Prices are examples and go out of date, so every page tells Dad to use today's prices.
+- No stocks, crypto or loans.
+- The certificate is on session 34.
 
 ## Status
 

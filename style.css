@@ -246,3 +246,13 @@ ol.guide .blk{cursor:default;vertical-align:middle;margin:2px 0}
 ol.guide li>*{min-width:0}
 ol.guide a{overflow-wrap:anywhere}
 .sfig .blk .blk{padding:1px 10px}
+/* Money labs (sessions 31-33) */
+.money-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.money-in label{display:grid;align-content:space-between;gap:4px;font-weight:700}
+.money-in input{width:100%;min-width:0;font:1rem var(--font);accent-color:var(--accent)}
+.money-in input:not([type=range]){padding:8px 10px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+.savebars{display:flex;align-items:flex-end;gap:4px;height:130px;margin:16px 0 24px;border-bottom:2px solid var(--line)}
+.savebars i{flex:1;min-width:0;background:var(--accent);border-radius:4px 4px 0 0;position:relative;font-style:normal}
+.savebars .hit{background:var(--good)}
+.savebars small{position:absolute;top:100%;inset-inline:0;text-align:center;font-size:.7rem;color:var(--muted)}
+.lab-shop .news{font-weight:700;text-align:center;padding:10px;border-radius:10px;background:var(--bg)}
