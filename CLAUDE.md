@@ -43,7 +43,7 @@ The keyboard (`KB_ROWS`, `makeKb`) follows the Windows US and legacy Windows Per
 
 ## Status
 
-- Sessions 1–12 are taught; session 13 is next.
+- Sessions 1–14 are taught; session 15 is next.
 - Each Scratch guide opens the project saved in the previous lesson:
 
 | Sessions | Project file |
