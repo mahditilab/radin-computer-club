@@ -54,8 +54,6 @@ button:hover{background:var(--accent);color:var(--card)}
 .typing .big{direction:ltr;font-family:system-ui,sans-serif;letter-spacing:.05em}
 .msg{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:16px}
 .pager{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:16px}
-.cert{border:3px double var(--sun);border-radius:12px;padding:28px 20px;text-align:center;display:grid;gap:8px;background:var(--bg)}
-.cert .big{color:var(--accent)}
 @media (prefers-reduced-motion:reduce){.star{transition:none}}
 /* Mouse lab */
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:10px}

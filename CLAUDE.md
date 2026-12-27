@@ -60,7 +60,7 @@ The keyboard (`KB_ROWS`, `makeKb`) follows the Windows US and legacy Windows Per
 - Every session must work **on screen alone**; the real-parts steps (marked 🔧, on-screen ones 🖥️) are optional and done with Dad.
 - Safety on every page through `safe()`: 2×AA batteries (3 V) only, never mains, button or lithium batteries, never an LED without a resistor.
 - The lab is `circuit(title, mode, note)` in `build.py` and `.lab-circuit` in `app.js`. `solveCircuit` does real nodal analysis on a 4×3 grid; missions per mode are in `MODES`.
-- The certificate is on session 40, the last one. A micro:bit follow-up was left for later.
+- There is no course certificate (removed on request). A micro:bit follow-up was left for later.
 
 ## Status
 
