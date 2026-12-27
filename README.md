@@ -1,6 +1,6 @@
 # کلاس کامپیوتر رادین · Radin's Computer Club
 
-A 40-session course in Persian that teaches a 9-year-old computer basics, game-making in Scratch, AI, money, and simple electric circuits.
+A 40-session course in Persian that teaches a 9-year-old computer basics, game-making in Scratch, simple electric circuits, AI, and money.
 
 **Live site:** https://mahditilab.github.io/radin-computer-club/
 
@@ -19,9 +19,9 @@ A 40-session course in Persian that teaches a 9-year-old computer basics, game-m
 | اینترنت: the internet | 5–6 |
 | مثل کامپیوتر فکر کن: think like a computer | 7–8 |
 | بازی‌سازی با اسکرچ: making games in Scratch | 9–20 |
-| هوش مصنوعی: artificial intelligence | 21–28 |
-| پول و اقتصاد: money and economy | 29–34 |
-| برق و مدار: electricity and circuits | 35–40 |
+| برق و مدار: electricity and circuits | 21–26 |
+| هوش مصنوعی: artificial intelligence | 27–34 |
+| پول و اقتصاد: money and economy | 35–40 |
 
 The labs need no installation and work in any browser. They include mouse practice, training a tiny AI, a lemonade stand, a savings calculator, a circuit simulator, an on-screen Windows keyboard with English and Persian labels, typing practice, sorting games, and a pretend browser and pop-up.
 

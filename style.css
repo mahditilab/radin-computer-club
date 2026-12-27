@@ -234,7 +234,7 @@ ol.guide .blk{cursor:default;vertical-align:middle;margin:2px 0}
 .fixes dt{font-weight:700;margin-top:8px}
 .fixes dt::before{content:"❓ "}
 .fixes dd{margin:0;padding-inline-start:24px;color:var(--muted)}
-/* Fruit teacher (session 23) and machine-learning blocks */
+/* Fruit teacher (session 29) and machine-learning blocks */
 .fruits{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:30px}
 .fruits button,.fruits.out span{display:grid;justify-items:center;gap:2px;padding:8px 10px}
 .fruits.out span{border:2px solid var(--good);border-radius:12px;background:var(--bg)}
@@ -244,7 +244,7 @@ ol.guide .blk{cursor:default;vertical-align:middle;margin:2px 0}
 ol.guide li>*{min-width:0}
 ol.guide a{overflow-wrap:anywhere}
 .sfig .blk .blk{padding:1px 10px}
-/* Money labs (sessions 31-33) */
+/* Money labs (sessions 37-39) */
 .money-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
 .money-in label{display:grid;align-content:space-between;gap:4px;font-weight:700}
 .money-in input{width:100%;min-width:0;font:1rem var(--font);accent-color:var(--accent)}
@@ -254,7 +254,7 @@ ol.guide a{overflow-wrap:anywhere}
 .savebars .hit{background:var(--good)}
 .savebars small{position:absolute;top:100%;inset-inline:0;text-align:center;font-size:.7rem;color:var(--muted)}
 .lab-shop .news{font-weight:700;text-align:center;padding:10px;border-radius:10px;background:var(--bg)}
-/* Circuit lab (sessions 35-40) */
+/* Circuit lab (sessions 21-26) */
 .lab-circuit{display:grid;gap:10px}
 .lab-circuit .tools{gap:6px}
 .board{width:100%;max-width:620px;margin-inline:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;color:var(--fg);direction:ltr;touch-action:manipulation}

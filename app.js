@@ -327,7 +327,7 @@ document.querySelectorAll(".lab-scratch").forEach(el=>{
   show();place();
 });
 
-// S22: teach the computer warm vs cold colours (nearest-neighbour on hue)
+// S28: teach the computer warm vs cold colours (nearest-neighbour on hue)
 document.querySelectorAll(".lab-teach").forEach(el=>{
   el.innerHTML='<div class="row"><div class="swatch"></div></div><div class="row ctl"></div><div class="row"><button class="mode">🤖 حالا کامپیوتر حدس بزند</button></div>'
     +'<div class="bins"><div><b>🔥 گرم</b><div class="dots" data-l="w"></div></div><div><b>❄️ سرد</b><div class="dots" data-l="c"></div></div></div><p class="score muted" style="text-align:center"></p><p class="msg-line" aria-live="polite"></p>';
@@ -352,7 +352,7 @@ document.querySelectorAll(".lab-teach").forEach(el=>{
   teach();
 });
 
-// S23: one-sided training data. The "computer" is nearest-neighbour and trusts colour more than shape.
+// S29: one-sided training data. The "computer" is nearest-neighbour and trusts colour more than shape.
 document.querySelectorAll(".lab-bias").forEach(el=>{
   const C={red:["قرمز","#d8392f"],yel:["زرد","#f2c230"],grn:["سبز","#5fae3e"]},N={a:"سیب",b:"موز"};
   const KINDS=["a","b"].flatMap(s=>Object.keys(C).map(c=>({s,c})));
@@ -381,7 +381,7 @@ document.querySelectorAll(".lab-bias").forEach(el=>{
   start();
 });
 
-// S31: savings calculator; S32-33: lemonade stand (all amounts in toman)
+// S37: savings calculator; S38-39: lemonade stand (all amounts in toman)
 const toman=n=>n.toLocaleString("fa-IR")+" تومان";
 const num=v=>+v.replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[^0-9]/g,"");
 document.querySelectorAll(".lab-save").forEach(el=>{
@@ -427,7 +427,7 @@ document.querySelectorAll(".lab-shop").forEach(el=>{
   start();
 });
 
-// S35-40: circuit lab. Parts sit on the edges of a 4x3 grid of points; voltages come from nodal analysis.
+// S21-26: circuit lab. Parts sit on the edges of a 4x3 grid of points; voltages come from nodal analysis.
 const CK={ // r: ohms; dir: has a direction (battery + end, LED/buzzer current) drawn at point b
   wire:{n:"سیم",e:"➖",r:.02},battery:{n:"باتری",e:"🔋",r:.5,v:3,dir:1},bulb:{n:"لامپ",e:"💡",r:15},switch:{n:"کلید",e:"🎚️"},
   led:{n:"LED",e:"🔴",r:10,vf:1.9,dir:1},resistor:{n:"مقاومت",e:"〰️",r:100},buzzer:{n:"بیزر",e:"🔔",r:120,vf:.6,dir:1},
@@ -547,7 +547,7 @@ document.querySelectorAll(".lab-circuit").forEach(el=>{
   el.querySelector(".reset").onclick=start;start();
 });
 
-// S26: build a good prompt, protect private info, catch the AI's mistake
+// S32: build a good prompt, protect private info, catch the AI's mistake
 document.querySelectorAll(".lab-prompt").forEach(el=>{
   const G=[["موضوع",["ربات","گربه","دایناسور"]],["چه چیزی",["یک داستان","۳ نکته‌ی جالب"]],["برای چه کسی",["برای یک بچه‌ی ۹ ساله"]],["اندازه",["کوتاه"]]];
   const FACTS={
